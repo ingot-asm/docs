@@ -1,0 +1,82 @@
+#!/bin/sh
+# The ingot command line. The real work happens in bin/ingot-<os>-<arch>.
+#
+# The target defaults to this machine; override it like the Makefile:
+#   OS=linux ARCH=arm64 RUNNER=qemu-aarch64 ./ingot serve
+cd "$(dirname "$0")" || exit 1
+
+export OS ARCH
+
+# framework:install — fetch the framework version pinned in framework.lock
+# into vendor/ (what `composer install` does for laravel/framework). Set
+# FRAMEWORK=<path> to build against a local checkout instead.
+if [ "$1" = framework:install ]; then
+    [ -f framework.lock ] || { echo "  no framework.lock here"; exit 1; }
+    repo=$(sed -n 's/^repo=//p' framework.lock); ref=$(sed -n 's/^ref=//p' framework.lock)
+    dir=vendor/ingot/framework
+    if [ -d "$dir/.git" ]; then
+        git -C "$dir" fetch --quiet --tags origin || exit 1
+    else
+        mkdir -p "$(dirname "$dir")" && git clone --quiet "$repo" "$dir" || exit 1
+    fi
+    git -C "$dir" checkout --quiet "$ref" || exit 1
+    printf '\n  \033[37;44m INFO \033[0m Framework %s installed in %s.\n\n' "$(git -C "$dir" describe --tags --always)" "$dir"
+    exit 0
+fi
+
+BIN=$(make -s bin-path) || exit 1
+
+build() { make -s >/dev/null || { echo "Build failed"; exit 1; }; }
+
+case "$1" in
+  serve)
+    shift
+    for arg in "$@"; do
+      case "$arg" in
+        --port=*) export APP_PORT="${arg#--port=}" ;;
+        --host=*) export APP_HOST="${arg#--host=}" ;;
+      esac
+    done
+    build && exec $RUNNER "./$BIN" serve ;;
+  route:list)
+    build && exec $RUNNER "./$BIN" route:list ;;
+  tinker|db:sql|db:dump|db:seed|migrate|migrate:fresh|migrate:rollback|migrate:status)
+    build && exec $RUNNER "./$BIN" "$@" ;;
+  down)
+    mkdir -p storage/framework && touch storage/framework/down
+    printf '\n  \033[37;44m INFO \033[0m Application is now in maintenance mode.\n\n' ;;
+  up)
+    rm -f storage/framework/down
+    printf '\n  \033[37;44m INFO \033[0m Application is now live.\n\n' ;;
+  build)
+    make ;;
+  test)
+    build && exec tests/smoke.sh "$BIN" ;;
+  about)
+    build
+    printf '\n  \033[32mEnvironment\033[0m\n'
+    printf '  Application Name ......... %s\n' "$(grep '^APP_NAME' .env 2>/dev/null | cut -d= -f2- | tr -d '"')"
+    printf '  Framework ................ Ingot 1.0.0\n'
+    printf '  Target ................... %s\n' "${BIN#bin/ingot-}"
+    printf '  Host ..................... %s %s\n' "$(uname -s)" "$(uname -m)"
+    printf '  PHP Version .............. none\n'
+    printf '  Binary size .............. %s bytes\n' "$(wc -c < "$BIN" | tr -d ' ')"
+    printf '  Lines of assembly ........ %s\n\n' "$(cat $(make -s sources) | wc -l | tr -d ' ')" ;;
+  *)
+    printf '\n  Ingot Framework \033[32m1.0.0\033[0m\n\n'
+    printf '  \033[33mUsage:\033[0m ./ingot <command>\n\n'
+    printf '  \033[32mserve\033[0m        Serve the application (--port=8000 --host=127.0.0.1)\n'
+    printf '  \033[32mroute:list\033[0m   List all registered routes\n'
+    printf '  \033[32mtinker\033[0m       Evaluate an expression: tinker --execute="<expr>"\n'
+    printf '  \033[32mdb:sql\033[0m       Run raw SQL from a file or - (stdin) on DB_DATABASE (native SQLite)\n'
+    printf '  \033[32mdb:dump\033[0m      Print a .sqlite file'"'"'s schema and rows (--all, --check)\n'
+    printf '  \033[32mmigrate\033[0m      Run the migrations (also :fresh, :rollback, :status)   \033[90m(not implemented yet)\033[0m\n'
+    printf '  \033[32mdb:seed\033[0m      Seed the database   \033[90m(not implemented yet)\033[0m\n'
+    printf '  \033[32mdown\033[0m         Put the application into maintenance mode\n'
+    printf '  \033[32mup\033[0m           Bring the application out of maintenance mode\n'
+    printf '  \033[32mabout\033[0m        Display basic information about your application\n'
+    printf '  \033[32mbuild\033[0m        Assemble and link bin/ingot-<os>-<arch>\n'
+    printf '  \033[32mframework:install\033[0m  Fetch the framework version in framework.lock into vendor/\n'
+    printf '  \033[32mtest\033[0m         Build, start the server and run the HTTP smoke tests\n\n'
+    printf '  Target: %s (set OS=darwin|linux ARCH=arm64|x86_64 to change)\n\n' "${BIN#bin/ingot-}" ;;
+esac

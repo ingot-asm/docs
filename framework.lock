@@ -1,0 +1,4 @@
+# The framework version this application builds against.
+# ./ingot framework:install clones it into vendor/ingot/framework.
+repo=https://github.com/ingot-asm/framework.git
+ref=main

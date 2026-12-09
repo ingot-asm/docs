@@ -1,0 +1,15 @@
+/build
+/bin/ingot-*
+/storage/framework/down
+.env
+/vendor/
+/static/
+/starter/build
+/starter/bin/
+/starter/vendor/
+/.wip/
+
+# crash dumps (qemu writes qemu_<prog>_<time>_<pid>.core into the cwd)
+*.core
+core
+core.[0-9]*

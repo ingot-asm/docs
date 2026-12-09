@@ -1,0 +1,107 @@
+@extends('layouts.docs')
+
+@section('title', 'Requests & Validation')
+
+@section('doc')
+@verbatim
+<h1>Requests &amp; Validation</h1>
+
+<h2>Accessing the Request</h2>
+
+<p>There's no <code>$request</code> object to inject. The current request is a set of per-thread variables that <code>_request_parse</code> fills in: every server thread has its own, in its <a href="/docs/lifecycle#threads">context block</a>. Read one with <code>TLDG</code> and the variable's <code>T_</code> offset (<code>_req_path</code> is <code>T_req_path</code>):</p>
+
+<table>
+    <thead><tr><th>Variable</th><th>Contains</th><th>Laravel</th></tr></thead>
+    <tbody>
+        <tr><td><code>_req_method</code>, <code>_req_method_len</code></td><td><code>GET</code>, <code>POST</code>, …</td><td><code>$request->method()</code></td></tr>
+        <tr><td><code>_req_path</code>, <code>_req_path_len</code></td><td><code>/posts/hello-world</code> (raw, not decoded)</td><td><code>$request->getPathInfo()</code></td></tr>
+        <tr><td><code>_req_query</code>, <code>_req_query_len</code></td><td><code>sort=new&amp;page=2</code> (without the <code>?</code>)</td><td><code>$request->getQueryString()</code></td></tr>
+        <tr><td><code>_req_body</code>, <code>_req_body_len</code></td><td>the raw request body</td><td><code>$request->getContent()</code></td></tr>
+        <tr><td><code>_req_is_head</code></td><td><code>1</code> for <code>HEAD</code> requests</td><td><code>$request->isMethod('HEAD')</code></td></tr>
+    </tbody>
+</table>
+
+<pre><code class="language-asm">    LSTR x0, "POST"
+    bl _request_method_is           // $request-&gt;isMethod('post')
+    cbnz x0, 1f
+
+    TLDG x0, T_req_path
+    TLDG x1, T_req_path_len
+    LSTR x2, "/api/"
+    bl _slice_starts_cstr           // $request-&gt;is('api/*')</code></pre>
+
+<h2>Retrieving Input</h2>
+
+<p><code>_request_input</code> works like <code>$request->input()</code>. It checks the query string first, then a form-encoded body. The value it returns is percent-decoded (with <code>+</code> as a space) and trimmed, the same as Laravel's <code>TrimStrings</code> middleware:</p>
+
+<pre><code class="language-asm">    LSTR x0, "name"
+    bl _request_input               // x0 = ptr, x1 = len
+    cbz x0, Lmissing                // $request-&gt;missing('name')
+    cbz x1, Lempty                  // present, but blank</code></pre>
+
+<p>The decoded value lives in the request arena and is gone after this request. Use it, pass it to a view, or copy it somewhere permanent.</p>
+
+<h3>Supported Input</h3>
+
+<ul>
+    <li>Query strings: <code>?q=hello+world&amp;page=2</code></li>
+    <li>Form bodies: <code>application/x-www-form-urlencoded</code>, which is what a plain <code>&lt;form method="POST"&gt;</code> sends</li>
+</ul>
+
+<p>JSON bodies, <code>multipart/form-data</code> (file uploads), cookies and request headers aren't parsed. The raw bytes are always in <code>_req_body</code> if you want to parse something yourself.</p>
+
+<h2>Validation</h2>
+
+<p><code>$request-&gt;validate()</code> is <code>_validate</code> (<code>framework/Validation/Validator.arm64.s</code>). It takes a table of field and rule strings and supports <code>required</code>, <code>max:N</code>, <code>min:N</code>, <code>email</code> and <code>in:a,b</code>, with Laravel's English messages. Here is the demo's <code>GuestbookController@store</code>:</p>
+
+<pre><code class="language-asm">// POST /guestbook
+FN _GuestbookController_store
+    ENTER
+    LA x0, l_rules
+    bl _validate                    // $request-&gt;validate([...])
+    cbz x0, 9f                      // failed: already redirected back
+    ...                             // GuestbookEntry::create($validated)
+    LSTR x0, "status"
+    LSTR x1, "Thanks for signing the guestbook!"
+    bl _session_flash_cstr          // -&gt;with('status', ...)
+    LSTR x0, "/guestbook"
+    mov x1, #10
+    mov x2, #303
+    bl _redirect                    // Post/Redirect/Get
+9:  LEAVE
+
+SECTION_CSTRING
+f_name:    .asciz "name"
+r_name:    .asciz "required|max:40"
+f_message: .asciz "message"
+r_message: .asciz "required|max:400"
+SECTION_CONST
+.p2align 3
+l_rules: .quad f_name, r_name, f_message, r_message, 0</code></pre>
+
+<p>When validation fails, the errors and the old input are flashed to the session and the response is a <code>303</code> back to the form (the <code>Referer</code>, if it is this site). The form then reads them on the next request, as in Laravel:</p>
+
+<pre><code class="language-blade">&lt;form method="POST" action="/guestbook"&gt;
+    @csrf
+    &lt;input type="text" name="name" value="{{ old('name') }}"&gt;
+    @error('name')
+        &lt;p class="field-error"&gt;{{ $message }}&lt;/p&gt;
+    @enderror
+&lt;/form&gt;</code></pre>
+
+<div class="callout note">
+    <strong>Note</strong>
+    <p>Lengths are counted in UTF-8 characters, like Laravel's <code>mb_strlen</code>. Every <code>POST</code>, <code>PUT</code>, <code>PATCH</code> and <code>DELETE</code> needs the session's CSRF token (<code>@csrf</code>); without it the answer is <code>419 Page Expired</code>.</p>
+</div>
+
+<h2>Limits</h2>
+
+<ul>
+    <li>Requests are read into a 64&nbsp;KiB buffer. Anything beyond that, headers included, is truncated.</li>
+    <li>The server stops reading at <code>Content-Length</code>. Chunked request bodies aren't supported.</li>
+    <li>A request that is idle for 5 seconds gets no response, and the connection is closed.</li>
+</ul>
+
+<nav class="docs-pager"><a href="/docs/controllers">← Controllers</a><a href="/docs/responses">Responses →</a></nav>
+@endverbatim
+@endsection

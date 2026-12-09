@@ -1,0 +1,112 @@
+@extends('layouts.docs')
+
+@section('title', 'Installation')
+
+@section('doc')
+@verbatim
+<h1>Installation</h1>
+
+<p class="lead">Ingot is a web application framework with expressive, elegant syntax, provided that your idea of elegant includes <code>stp x29, x30, [sp, #-96]!</code>.</p>
+
+<h2>Meet Ingot</h2>
+
+<p>Ingot is a port of Laravel's request lifecycle to hand-written assembly, in two instruction sets: <strong>AArch64</strong> and <strong>x86-64</strong>. It has routing, middleware, controllers, models, sessions with CSRF protection, form validation, a login demo, error pages, translations and a Blade template engine that matches real Blade byte for byte. The output is one native binary of about 300&nbsp;KB.</p>
+
+<p>The framework uses no PHP, no C, no runtime and no <code>malloc</code>. How it reaches the kernel depends on the OS:</p>
+
+<ul>
+    <li><strong>macOS</strong> (arm64): through <code>libSystem</code>, macOS's system library. On macOS that is the supported way to reach the kernel; raw <code>svc</code> syscalls are not a stable ABI.</li>
+    <li><strong>Linux</strong> (arm64 or x86-64): a static ELF with no libc at all. A small platform file makes raw syscalls (<code>svc #0</code> or <code>syscall</code>).</li>
+</ul>
+
+<h3>Why?</h3>
+
+<p>Mostly to show it can be done. It is also a good way to learn what a framework does for you. Every abstraction Laravel gives you is here as a few hundred instructions you can step through in a debugger.</p>
+
+<div class="callout warning">
+    <strong>Warning</strong>
+    <p>This is a toy. It has no TLS, its demo models don't use the database yet, and it does not handle input the way a hardened production server would. Run it locally, enjoy it, and do not put it on the internet.</p>
+</div>
+
+<h2>Requirements</h2>
+
+<table>
+    <thead><tr><th>Target</th><th>Runs on</th><th>Build tools</th></tr></thead>
+    <tbody>
+        <tr><td><code>darwin-arm64</code></td><td>Apple Silicon Macs</td><td>Xcode Command Line Tools (<code>clang</code>, <code>make</code>)</td></tr>
+        <tr><td><code>linux-arm64</code></td><td>Raspberry Pi, Graviton, Ampere, Asahi, Docker on Apple Silicon</td><td>GNU binutils (<code>as</code>, <code>ld</code>), <code>make</code></td></tr>
+        <tr><td><code>linux-x86_64</code></td><td>Most PCs and servers</td><td>GNU binutils (<code>as</code>, <code>ld</code>), <code>make</code></td></tr>
+    </tbody>
+</table>
+
+<p>You don't need PHP, Composer, Node, or Docker, and on Linux you don't need a C compiler either. On a Mac without the Command Line Tools, install them:</p>
+
+<pre><code class="language-shell">xcode-select --install</code></pre>
+
+<h2>Creating an Application</h2>
+
+<p>An Ingot application is a directory. Start from the starter app, fetch the framework, then build and serve it:</p>
+
+<pre><code class="language-shell">git clone https://github.com/ingot-asm/starter.git my-app &amp;&amp; cd my-app
+./ingot framework:install   # the framework version in framework.lock, into vendor/
+cp .env.example .env
+
+make                 # assemble and link bin/ingot-&lt;os&gt;-&lt;arch&gt; for this machine
+./ingot serve      # build (if needed) and start the server
+./ingot test       # start the server and run the HTTP smoke tests</code></pre>
+
+<h3>Choosing a Target</h3>
+
+<p>The build targets the machine you are on. Set <code>OS</code> and <code>ARCH</code> to build for another one; on Linux this uses the <code>aarch64-linux-gnu-</code> or <code>x86_64-linux-gnu-</code> binutils (override with <code>CROSS=</code>, <code>AS=</code> or <code>LD=</code>):</p>
+
+<pre><code class="language-shell">make OS=linux ARCH=arm64     # bin/ingot-linux-arm64
+make OS=linux ARCH=x86_64    # bin/ingot-linux-x86_64
+make OS=darwin ARCH=arm64    # bin/ingot-darwin-arm64 (on a Mac)
+
+# run an arm64 build on an x86-64 Linux box through qemu-user
+OS=linux ARCH=arm64 RUNNER=qemu-aarch64 ./ingot serve</code></pre>
+
+<p>You should see the familiar banner:</p>
+
+<pre><code class="language-shell">   INFO  Server running on [http://127.0.0.1:8000].
+
+  Ingot — native arm64 Mach-O for macOS, no PHP was harmed.
+  Press Ctrl+C to stop the server</code></pre>
+
+<p>Open <a href="/">http://127.0.0.1:8000</a> in your browser. Each request is logged in the terminal with its status and how long it took:</p>
+
+<p>On Linux the timestamps are UTC, because there is no libc to read the time zone database.</p>
+
+<pre><code class="language-shell">  2026-12-03 14:43:06 GET /posts ...................................... 200 ~ 0.16ms
+  2026-12-03 14:43:07 GET /css/app.css ................................ 200 ~ 0.05ms
+  2026-12-03 14:43:09 POST /guestbook ................................. 303 ~ 0.09ms</code></pre>
+
+<h3>Your First Request</h3>
+
+<p>You can also make a request with <code>curl</code>:</p>
+
+<pre><code class="language-shell">curl -i http://127.0.0.1:8000/api/status</code></pre>
+
+<pre><code class="language-http">HTTP/1.1 200 OK
+Content-Type: application/json
+Content-Length: 155
+X-Powered-By: Ingot (arm64)
+X-Frame-Options: SAMEORIGIN
+X-Content-Type-Options: nosniff
+Connection: close
+
+{"app":"Ingot","framework":"Ingot","version":"1.0.0","arch":"arm64","os":"macOS","php":null,"requests":3,"uptime_seconds":12,"routes":11}</code></pre>
+
+<h2>Next Steps</h2>
+
+<p>Now that the application is running, you'll want to learn how it works. We recommend reading these pages in order:</p>
+
+<ul>
+    <li><a href="/docs/lifecycle">Request Lifecycle</a>: what happens between <code>accept()</code> and <code>write()</code></li>
+    <li><a href="/docs/assembly">Assembly for PHP Developers</a>: registers, calls and conventions, explained in PHP terms</li>
+    <li><a href="/docs/routing">Routing</a>, <a href="/docs/controllers">Controllers</a> and <a href="/docs/templates">Blade</a>: building pages</li>
+</ul>
+
+<nav class="docs-pager"><span></span><a href="/docs/configuration">Configuration →</a></nav>
+@endverbatim
+@endsection
