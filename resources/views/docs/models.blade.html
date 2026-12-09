@@ -8,7 +8,7 @@
 
 <h2>Introduction</h2>
 
-<p>Ingot has its own SQLite, written in assembly: <code>framework/Database/Sqlite</code> reads and writes real <code>.sqlite</code> files, and you can already run SQL against one with <code>DB_DATABASE=app.sqlite ./ingot db:sql file.sql</code> (the file must exist; <code>touch</code> makes an empty one). <code>DB::</code>, the query builder, migrations and Eloquent are being built on top of it. Until they land, a model is a <strong>table in memory</strong>: rows of C-string fields with a small header that Blade knows how to read.</p>
+<p>Ingot has its own SQLite, written in assembly: <code>framework/Database/Sqlite</code> reads and writes real <code>.sqlite</code> files, and you can already run SQL against one with <code>DB_DATABASE=app.sqlite ./ingot db:sql file.sql</code> (the file must exist; <code>touch</code> makes an empty one). The <a href="/docs/database"><code>DB</code> facade</a> already runs raw SQL against it, and the query builder, migrations and Eloquent are being built on top. Until Eloquent lands, a model is a <strong>table in memory</strong>: rows of C-string fields with a small header that Blade knows how to read.</p>
 
 <h2>The Collection Format</h2>
 

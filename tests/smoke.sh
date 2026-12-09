@@ -64,6 +64,8 @@ expect "wrong method -> 405"           405 "-"                           -X POST
 expect "trailing slash -> 301"         301 "Location: /posts?a=1"        "$BASE/posts/?a=1"
 expect "GET /docs redirects"           302 "Location: /docs/installation" "$BASE/docs"
 expect "GET /docs/{page}"              200 "language-blade"              "$BASE/docs/templates"
+expect "GET /docs/database"             200 "Database: Getting Started"   "$BASE/docs/database"
+expect "GET /docs/collections"          200 "Available Methods"           "$BASE/docs/collections"
 expect "docs slug is whitelisted"      404 "-"                           "$BASE/docs/..%2Fwelcome"
 expect "GET /templates showcase"            200 "Lots of posts"               "$BASE/templates"
 expect "/templates: @push into the layout" 200 '<meta name="description" content="The template showcase">' "$BASE/templates"

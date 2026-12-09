@@ -22,6 +22,7 @@ of its Blade-compatible templates at `/templates`. It uses no PHP, no C and no
 ./ingot test             # build, then run tests/smoke.sh against the binary
 bin/ingot-<os>-<arch> view:render welcome   # render one view to stdout (no server)
 ./ingot tinker --execute="array_sum([1, 2, 3])"   # evaluate one expression, print its JSON
+./ingot tinker --execute="collect(DB::select('select * from users'))->pluck('name')"
 DB_DATABASE=app.sqlite ./ingot db:sql file.sql   # run SQL on an existing .sqlite file (native engine)
 ./ingot db:dump [--all] [--check] file.sqlite       # print a database's schema and rows
 ./ingot migrate[:fresh|:rollback|:status] | db:seed # stubs until phase D7

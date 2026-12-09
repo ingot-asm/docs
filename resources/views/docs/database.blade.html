@@ -1,0 +1,167 @@
+@extends('layouts.docs')
+
+@section('title', 'Database: Getting Started')
+
+@section('doc')
+@verbatim
+<h1>Database: Getting Started</h1>
+
+<h2>Introduction</h2>
+
+<p>Ingot talks to SQLite databases through the same API as Laravel: the <code>DB</code> facade, raw SQL with bindings, transactions and a query log. Underneath there is no PDO and no libsqlite3. The database engine is Ingot's own SQLite, written in assembly (<code>framework/Database/Sqlite</code>). It reads and writes real <code>.sqlite</code> files, so the <code>sqlite3</code> command line tool, DB Browser or a PHP app can open the same file.</p>
+
+<p>Every example on this page is checked against real Laravel (<code>illuminate/database</code> 13) on a copy of the same database. The results, the error messages and the exception classes must match byte for byte.</p>
+
+<p>The query builder, migrations and Eloquent are being built on top of this layer. Until they land, models are tables in memory: see <a href="/docs/models">Models</a>.</p>
+
+<h3>Configuration</h3>
+
+<p>The connection is configured in <code>.env</code>, as in a Laravel app:</p>
+
+<pre><code class="language-ini">DB_CONNECTION=sqlite
+DB_DATABASE=database/database.sqlite
+DB_FOREIGN_KEYS=true</code></pre>
+
+<table>
+    <thead><tr><th>Variable</th><th>Default</th><th>Meaning</th></tr></thead>
+    <tbody>
+        <tr><td><code>DB_CONNECTION</code></td><td><code>sqlite</code></td><td>The default connection. <code>sqlite</code> is the only driver so far.</td></tr>
+        <tr><td><code>DB_DATABASE</code></td><td><code>database/database.sqlite</code></td><td>The database file. As in Laravel it must exist (<code>touch</code> makes an empty one); <code>:memory:</code> is not supported.</td></tr>
+        <tr><td><code>DB_FOREIGN_KEYS</code></td><td><code>true</code></td><td>Runs <code>pragma foreign_keys</code> on connect, as Laravel's SQLite connector does.</td></tr>
+        <tr><td><code>DB_CACHE_SIZE</code></td><td><code>-2000</code></td><td>The page cache per connection, as <code>PRAGMA cache_size</code>.</td></tr>
+    </tbody>
+</table>
+
+<p>The connection opens at the first query. Each server thread has its own connection, and threads lock the file against each other exactly as separate SQLite processes do, waiting up to the busy timeout (60 seconds, as PDO) for a writer to finish.</p>
+
+<h2>Running SQL Queries</h2>
+
+<p>You can try every example here from the command line:</p>
+
+<pre><code class="language-shell">./ingot tinker --execute="DB::select('select * from users')"</code></pre>
+
+<h3>Select</h3>
+
+<p><code>DB::select</code> returns an array of rows. Each row is an object, so you read columns with <code>-&gt;</code>:</p>
+
+<pre><code class="language-blade">@foreach (DB::select('select id, title, views from posts where views > ? order by views desc', [40]) as $post)
+    {{ $post->title }}: {{ $post->views }}
+@endforeach</code></pre>
+
+<p>As JSON, that result is:</p>
+
+<pre><code class="language-json">[{"id":4,"title":"Debugging","views":300},{"id":1,"title":"Hello World","views":120},{"id":2,"title":"Notes on the Engine","views":42}]</code></pre>
+
+<p>Values come back with PDO's types: integers as <code>int</code>, reals as <code>float</code>, text as <code>string</code>, <code>NULL</code> as <code>null</code>.</p>
+
+<p><code>DB::selectOne</code> returns the first row or <code>null</code>. <code>DB::scalar</code> returns the first column of the first row:</p>
+
+<pre><code class="language-php">DB::selectOne('select name from users where id = ?', [2]);   // {"name":"Alan Turing"}
+DB::scalar('select count(*) from users');                     // 3</code></pre>
+
+<h3>Bindings</h3>
+
+<p>Use <code>?</code> placeholders with a list, or named placeholders with an array keyed by name (with or without the colon):</p>
+
+<pre><code class="language-php">DB::select('select name from users where id = :id', ['id' => 2]);
+DB::select('select :a as x, :a as y, :b as z', ['a' => 5, 'b' => 'q']);   // [{"x":5,"y":5,"z":"q"}]</code></pre>
+
+<p>Bindings are converted exactly as Laravel converts them. Integers are bound as integers, <code>true</code> and <code>false</code> become <code>1</code> and <code>0</code>, and everything else is bound as <strong>text</strong>, floats included:</p>
+
+<pre><code class="language-php">DB::select('select typeof(?) as a, typeof(?) as b, typeof(?) as c', [1, 1.5, false]);
+// [{"a":"integer","b":"text","c":"integer"}]</code></pre>
+
+<h3>Insert, Update and Delete</h3>
+
+<pre><code class="language-php">DB::insert('insert into users (name, email) values (?, ?)', ['Linus', 'linus@example.com']);   // true
+DB::update('update posts set views = views + ? where user_id = ?', [1, 1]);                     // 2 (rows changed)
+DB::delete('delete from posts where id = ?', [4]);                                               // 1</code></pre>
+
+<h3>Other Statements</h3>
+
+<table>
+    <thead><tr><th>Method</th><th>Returns</th></tr></thead>
+    <tbody>
+        <tr><td><code>DB::statement($sql, $bindings)</code></td><td><code>true</code>; for statements like <code>create table</code></td></tr>
+        <tr><td><code>DB::affectingStatement($sql, $bindings)</code></td><td>the number of rows changed</td></tr>
+        <tr><td><code>DB::unprepared($sql)</code></td><td><code>true</code>. Runs several statements separated by <code>;</code>, without bindings. It stops at the first error, and the statements before it stay done.</td></tr>
+    </tbody>
+</table>
+
+<h2 id="database-transactions">Database Transactions</h2>
+
+<p><code>DB::transaction</code> runs a closure inside a transaction. If the closure throws, the transaction is rolled back and the exception is rethrown. Otherwise it's committed and the closure's result is returned:</p>
+
+<pre><code class="language-php">DB::transaction(function () {
+    DB::update('update users set votes = 1');
+    DB::delete('delete from posts');
+});</code></pre>
+
+<p>The closure receives the connection. An optional second argument is the number of attempts: the whole transaction is retried when a deadlock is detected.</p>
+
+<pre><code class="language-php">DB::transaction(fn ($db) => $db->insert('insert into tags (name) values (?)', ['asm']), 5);</code></pre>
+
+<h3>Manual Transactions</h3>
+
+<pre><code class="language-php">DB::beginTransaction();
+DB::rollBack();
+DB::commit();
+DB::transactionLevel();   // 0 outside a transaction</code></pre>
+
+<p>Nesting works as in Laravel: the first level is a real <code>BEGIN</code>, and deeper levels are savepoints named <code>trans2</code>, <code>trans3</code> and so on. Rolling back an inner level undoes only that level's work. A transaction that's still open when the request ends is rolled back, as PDO does when its connection is destroyed.</p>
+
+<h2>Errors</h2>
+
+<p>A failing query throws <code>Illuminate\Database\QueryException</code> with Laravel's exact message. The SQL is shown with the bindings substituted:</p>
+
+<pre><code class="language-text">SQLSTATE[HY000]: General error: 1 no such table: missing (Connection: sqlite, Database: /path/to/database.sqlite, SQL: select * from missing where id = 1)</code></pre>
+
+<p>A unique constraint failure throws its subclass, <code>UniqueConstraintViolationException</code>. You can catch either one in a closure:</p>
+
+<pre><code class="language-php">try {
+    DB::insert('insert into users (name, email) values (?, ?)', ['Dup', 'ada@example.com']);
+} catch (Illuminate\Database\UniqueConstraintViolationException $e) {
+    $message = 'That email is taken';
+}</code></pre>
+
+<h2>Monitoring Queries</h2>
+
+<pre><code class="language-php">DB::enableQueryLog();
+DB::select('select ? as a', [1]);
+DB::getQueryLog();   // [['query' => 'select ? as a', 'bindings' => [1], 'time' => 0.05, ...]]
+DB::flushQueryLog();
+DB::disableQueryLog();</code></pre>
+
+<h2>Connections</h2>
+
+<p><code>DB::connection()</code> returns the default connection object, and every method above works on it too. <code>DB::connection('sqlite')</code> names it explicitly. A connection that isn't configured throws <code>InvalidArgumentException: Database connection [mysql] not configured.</code></p>
+
+<pre><code class="language-php">DB::connection()->getName();         // "sqlite"
+DB::getDriverName();                 // "sqlite"
+DB::getDatabaseName();               // the DB_DATABASE path
+DB::getTablePrefix();                // ""</code></pre>
+
+<h2>The SQL Engine</h2>
+
+<p>The engine speaks SQLite's dialect, broad enough for real applications:</p>
+
+<ul>
+    <li>Every join type, subqueries, <code>WITH</code> and <code>WITH RECURSIVE</code>, window functions, views, <code>UNION</code> / <code>INTERSECT</code> / <code>EXCEPT</code></li>
+    <li><code>INSERT</code> with upsert (<code>ON CONFLICT</code>), <code>UPDATE … FROM</code>, <code>RETURNING</code>, every conflict mode</li>
+    <li><code>CREATE</code> / <code>DROP</code> / <code>ALTER TABLE</code>, partial and expression indexes, generated columns, <code>WITHOUT ROWID</code>, triggers, foreign keys with cascades</li>
+    <li>About 120 functions: string, math, date and time, JSON (<code>-&gt;</code>, <code>-&gt;&gt;</code>, <code>json_each</code>, …) and aggregates</li>
+    <li>Transactions and savepoints with a rollback journal, so crashes are recovered by Ingot or by <code>sqlite3</code></li>
+</ul>
+
+<p>Run a SQL file directly with <code>./ingot db:sql file.sql</code>, or inspect a file with <code>./ingot db:dump --all</code> (see <a href="/docs/console">Console</a>).</p>
+
+<h2 id="known-deviations">Known Deviations</h2>
+
+<ul>
+    <li>Only the <code>sqlite</code> connection exists, and in-memory databases are not supported.</li>
+    <li>Each server thread keeps its connection between requests. A <code>PRAGMA</code> setting or a <code>TEMP</code> table one request creates is still there for that thread's next request.</li>
+    <li>There are no query events, <code>DB::pretend()</code>, <code>DB::cursor()</code> or reconnects.</li>
+    <li>No <code>VACUUM</code>, no WAL journal mode, and <code>EXPLAIN</code> is not supported. The full list of engine differences is in the framework's <code>DB-PROGRESS.md</code>.</li>
+</ul>
+@endverbatim
+@endsection

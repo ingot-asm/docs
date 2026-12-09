@@ -39,6 +39,9 @@ APP_PORT=8000</code></pre>
         <tr><td><code>MEMORY_REQUEST_LIMIT</code></td><td><code>128M</code></td><td>One request's memory, like PHP's <code>memory_limit</code> (<code>-1</code> = unlimited). Past it, that request ends with <code>Allowed memory size of N bytes exhausted</code> and a 500 page; other threads carry on.</td></tr>
         <tr><td><code>MEMORY_LIMIT</code></td><td><code>512M</code></td><td>Memory for the whole process, shared by every thread (<code>-1</code> = unlimited).</td></tr>
         <tr><td><code>MEMORY_ITEM_MAX</code></td><td><code>16M</code></td><td>The largest single allocation: one string, blob or buffer.</td></tr>
+        <tr><td><code>DB_CONNECTION</code></td><td><code>sqlite</code></td><td>The default <a href="/docs/database">database</a> connection (<code>sqlite</code> is the only driver so far).</td></tr>
+        <tr><td><code>DB_DATABASE</code></td><td><code>database/database.sqlite</code></td><td>The SQLite file. It must exist, as in Laravel.</td></tr>
+        <tr><td><code>DB_FOREIGN_KEYS</code></td><td><code>true</code></td><td>Enforce foreign keys (<code>pragma foreign_keys</code> on connect).</td></tr>
         <tr><td><code>DB_CACHE_SIZE</code></td><td><code>-2000</code></td><td>The SQLite page cache per connection, as <code>PRAGMA cache_size</code> (negative = KiB, positive = pages).</td></tr>
         <tr><td><code>MEMORY_DEBUG</code></td><td>off</td><td><code>1</code> prints memory statistics to stderr after each request or command.</td></tr>
         <tr><td><code>TARGET_THREADS</code></td><td>CPU count</td><td>Server threads started at boot.</td></tr>

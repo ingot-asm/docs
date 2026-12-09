@@ -17,7 +17,7 @@
     <tbody>
         <tr><td><code>serve</code></td><td>Build if needed, then start the HTTP server. Options: <code>--port=</code> and <code>--host=</code>.</td></tr>
         <tr><td><code>route:list</code></td><td>List all registered routes. The binary reads its own route table to print this.</td></tr>
-        <tr><td><code>tinker --execute="…"</code></td><td>Evaluate one PHP expression with the Blade expression engine and print it as JSON.</td></tr>
+        <tr><td><code>tinker --execute="…"</code></td><td>Evaluate one PHP expression (closures, <code>DB::</code> and <code>collect()</code> included) and print it as JSON. An uncaught exception prints <code>ERROR &lt;class&gt;: &lt;message&gt;</code>.</td></tr>
         <tr><td><code>db:sql</code></td><td>Run SQL from a file (or <code>-</code> for stdin) on the <code>.sqlite</code> file in <code>DB_DATABASE</code> (default <code>database/database.sqlite</code>; like Laravel, it must already exist), with the native SQLite engine, and print each statement's rows as JSON.</td></tr>
         <tr><td><code>db:dump</code></td><td>Print a <code>.sqlite</code> file's schema and rows (<code>--all</code> for every table, <code>--check</code> to verify its structure).</td></tr>
         <tr><td><code>migrate</code>, <code>db:seed</code></td><td>Not implemented yet: they arrive with the schema builder.</td></tr>

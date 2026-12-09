@@ -1,0 +1,99 @@
+@extends('layouts.docs')
+
+@section('title', 'Collections')
+
+@section('doc')
+@verbatim
+<h1>Collections</h1>
+
+<h2>Introduction</h2>
+
+<p><code>Illuminate\Support\Collection</code> wraps an array in a fluent, chainable API, just as in Laravel. Ingot's version is written in assembly (<code>framework/Support/Collection</code>) and checked against real <code>illuminate/collections</code>: every method below must give the same result, keys included.</p>
+
+<pre><code class="language-php">collect([1, 2, 3, 4])
+    ->map(fn ($n) => $n * 2)
+    ->filter(fn ($n) => $n > 4)
+    ->values();   // [6, 8]</code></pre>
+
+<p>Collections work wherever expressions do: in templates, in <code>@php</code> blocks, inside closures and in <code>./ingot tinker</code>.</p>
+
+<h2>Creating Collections</h2>
+
+<pre><code class="language-php">collect([1, 2, 3]);
+Collection::make(['a' => 1]);
+Collection::wrap('x');            // ['x']
+Collection::times(3, fn ($n) => $n * $n);   // [1, 4, 9]
+Collection::range(1, 5);
+new Illuminate\Support\Collection([1, 2]);</code></pre>
+
+<h2>Using Collections</h2>
+
+<p>A collection behaves like an array where that makes sense. You can <code>@foreach</code> over it (with <code>$loop</code>), read <code>$c[0]</code>, call <code>count($c)</code> and <code>json_encode($c)</code>, and echo it to get its JSON.</p>
+
+<pre><code class="language-blade">@php($scores = collect($players)->groupBy('team')->map(fn ($team) => $team->sum('score')))
+
+@foreach ($scores as $team => $total)
+    {{ $team }}: {{ $total }}
+@endforeach</code></pre>
+
+<h3>Keys Are Preserved</h3>
+
+<p>As in Laravel, methods like <code>filter</code>, <code>where</code> and <code>sortBy</code> keep the original keys. Call <code>values()</code> to renumber them:</p>
+
+<pre><code class="language-php">collect([1, 2, 3, 4])->map(fn ($n) => $n * 2)->filter(fn ($n) => $n > 4);
+// {"2":6,"3":8}
+
+collect([['name' => 'Ada', 'score' => 9], ['name' => 'Alan', 'score' => 7]])
+    ->sortBy('score')->pluck('name')->implode(', ');
+// "Alan, Ada"</code></pre>
+
+<h3>Changing a Collection</h3>
+
+<p>Most methods return a new collection. These change the collection itself: <code>push</code>, <code>add</code>, <code>put</code>, <code>prepend</code>, <code>pull</code>, <code>forget</code>, <code>transform</code>, <code>pop</code> and <code>shift</code>.</p>
+
+<h2>Available Methods</h2>
+
+<table>
+    <thead><tr><th>Group</th><th>Methods</th></tr></thead>
+    <tbody>
+        <tr><td>Reading</td><td><code>all</code> <code>toArray</code> <code>toJson</code> <code>count</code> <code>isEmpty</code> <code>isNotEmpty</code> <code>keys</code> <code>values</code> <code>first</code> <code>last</code> <code>get</code> <code>has</code> <code>hasAny</code> <code>search</code> <code>firstOrFail</code></td></tr>
+        <tr><td>Transforming</td><td><code>map</code> <code>mapWithKeys</code> <code>flatMap</code> <code>transform</code> <code>each</code> <code>pluck</code> <code>flatten</code> <code>collapse</code> <code>flip</code> <code>combine</code> <code>zip</code></td></tr>
+        <tr><td>Filtering</td><td><code>filter</code> <code>reject</code> <code>where</code> <code>whereStrict</code> <code>whereIn</code> <code>whereInStrict</code> <code>whereNotIn</code> <code>whereNotInStrict</code> <code>whereNull</code> <code>whereNotNull</code> <code>whereBetween</code> <code>firstWhere</code> <code>unique</code> <code>uniqueStrict</code> <code>only</code> <code>except</code> <code>diff</code> <code>diffKeys</code> <code>intersect</code> <code>intersectByKeys</code></td></tr>
+        <tr><td>Sorting</td><td><code>sort</code> <code>sortDesc</code> <code>sortBy</code> <code>sortByDesc</code> <code>sortKeys</code> <code>sortKeysDesc</code> <code>reverse</code></td></tr>
+        <tr><td>Grouping</td><td><code>groupBy</code> <code>keyBy</code> <code>countBy</code> <code>partition</code> <code>chunk</code></td></tr>
+        <tr><td>Slicing</td><td><code>slice</code> <code>take</code> <code>skip</code> <code>forPage</code></td></tr>
+        <tr><td>Aggregates</td><td><code>sum</code> <code>avg</code> <code>average</code> <code>min</code> <code>max</code> <code>median</code> <code>reduce</code> <code>implode</code> <code>join</code></td></tr>
+        <tr><td>Testing</td><td><code>contains</code> <code>containsStrict</code> <code>doesntContain</code> <code>some</code> <code>every</code></td></tr>
+        <tr><td>Adding and removing</td><td><code>push</code> <code>add</code> <code>put</code> <code>prepend</code> <code>pull</code> <code>forget</code> <code>pop</code> <code>shift</code> <code>merge</code> <code>union</code> <code>concat</code></td></tr>
+        <tr><td>Flow</td><td><code>pipe</code> <code>tap</code> <code>when</code> <code>unless</code> <code>whenEmpty</code> <code>whenNotEmpty</code> <code>collect</code></td></tr>
+    </tbody>
+</table>
+
+<p>Methods that take a key accept a dot path into nested arrays and objects (<code>pluck('author.name')</code>). <code>where</code> takes an operator as in Laravel: <code>where('score', '&gt;', 7)</code>. An unknown method throws <code>BadMethodCallException: Method Illuminate\Support\Collection::foo does not exist.</code></p>
+
+<h2>Closures</h2>
+
+<p>Callbacks can be arrow functions or full closures, with the statements PHP allows:</p>
+
+<pre><code class="language-php">$total = 0;
+
+collect($orders)->each(function ($order) use (&$total) {
+    if ($order['status'] === 'cancelled') {
+        return;
+    }
+    $total += $order['amount'];
+});</code></pre>
+
+<p>See <a href="/docs/templates#closures">Templates</a> for everything closures can do.</p>
+
+<h2 id="known-deviations">Known Deviations</h2>
+
+<ul>
+    <li>No higher-order proxies: <code>$users-&gt;map-&gt;name</code> throws. Use <code>pluck('name')</code> or a closure.</li>
+    <li>Paths have no <code>*</code> wildcards, and <code>pull</code>, <code>forget</code> and <code>except</code> don't take dot paths.</li>
+    <li><code>sortBy</code> takes one key or a closure, not a list of comparisons. Sort flags other than <code>SORT_REGULAR</code> are ignored.</li>
+    <li><code>zip</code> takes at most 7 arguments.</li>
+    <li>There's no <code>LazyCollection</code>, and methods not listed above don't exist yet.</li>
+</ul>
+@endverbatim
+@endsection

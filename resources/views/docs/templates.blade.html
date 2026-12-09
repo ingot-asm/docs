@@ -222,7 +222,24 @@
 
 @php($total = count($names))</code></pre>
 
-<p>A <code>@php</code> block is a list of statements separated by <code>;</code>. Each statement is an expression, usually an assignment. There are no <code>if</code>, <code>function</code> or <code>class</code> statements: use directives instead.</p>
+<p>A <code>@php</code> block runs PHP statements: expressions and assignments, <code>if</code> / <code>elseif</code> / <code>else</code>, <code>foreach</code> (with destructuring), <code>for</code>, <code>while</code>, <code>do</code>, <code>break</code> / <code>continue</code>, <code>return</code>, <code>throw</code> and <code>try</code> / <code>catch</code> / <code>finally</code>. There are no <code>function</code> or <code>class</code> declarations, but closures work.</p>
+
+<h3 id="closures">Closures</h3>
+
+<p>Arrow functions and full closures are values, as in PHP. Arrow functions capture the variables they use by value. A closure lists them in <code>use</code>, and <code>&amp;</code> captures by reference:</p>
+
+<pre><code class="language-blade">@php
+    $double = fn ($n) => $n * 2;
+
+    $fib = function ($n) use (&$fib) {
+        return $n < 2 ? $n : $fib($n - 1) + $fib($n - 2);
+    };
+@endphp
+
+{{ $double(21) }} {{ $fib(10) }}           {{-- 42 55 --}}
+{{ implode(', ', array_map(strtoupper(...), ['a', 'b'])) }}   {{-- A, B --}}</code></pre>
+
+<p>Also supported: <code>static</code> closures, default and variadic (<code>...$rest</code>) parameters, and first-class callables like <code>strlen(...)</code>. Exceptions work too: <code>throw new RuntimeException('…')</code> and <code>catch (A | B $e)</code>, with about 30 of PHP's and Laravel's exception classes and their real parent classes. Closures are what <a href="/docs/collections">Collections</a> and <a href="/docs/database#database-transactions">DB::transaction</a> take.</p>
 
 <h3>The @once Directive</h3>
 
@@ -464,8 +481,9 @@ VERBOSE=1 tests/blade/run.sh p6-lang   # one case, with a diff on failure</code>
 
 <h3>Expressions and Views</h3>
 <ul>
-    <li>There are no floats. A division that isn't exact is an error, and <code>json_decode()</code> rejects fractions and exponents.</li>
-    <li>Only the functions listed above exist. There are no closures, so <code>$attributes-&gt;filter()</code> and <code>$attributes(...)</code> are unsupported.</li>
+    <li>Only the functions listed above exist. <code>$attributes-&gt;filter()</code> and <code>$attributes(...)</code> are not supported yet.</li>
+    <li>Closures: no <code>switch</code> / <code>match</code>, no <code>foreach</code> by reference, no named arguments. Engine errors are caught as <code>Error</code> with code 0.</li>
+    <li>Floats follow PHP 8.5 exactly, including <code>pow()</code> and the math functions bit for bit, but PHP's deprecation notices (such as lossy float-to-int conversions) are not printed.</li>
     <li>Reading an undefined variable gives <code>null</code> instead of an error.</li>
     <li>An unknown component or a missing include renders nothing and prints a message on stderr. Blade throws.</li>
     <li>Bound component attribute expressions are evaluated once (Blade evaluates them twice).</li>
