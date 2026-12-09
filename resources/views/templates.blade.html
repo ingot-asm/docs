@@ -4,7 +4,7 @@
 
 @section('content')
 {{-- The template showcase: every panel shows a template (left, as text) and what
-     framework/View/*.s rendered from it (right). Route: GET/POST /blade. --}}
+     framework/View/*.s rendered from it (right). Route: GET/POST /templates. --}}
 <section class="hero small">
     <p class="eyebrow">Showcase</p>
     <h1>{{ __('showcase.title') }}</h1>
@@ -159,7 +159,7 @@
 
 <x-demo id="forms" title="Forms, validation and errors">
     <x-slot:intro>POST the form: @@csrf satisfies the CSRF middleware, the validator redirects back with $errors and old input flashed to the session. Choose Enterprise (or leave a field empty) to see the errors.</x-slot>
-    <x-slot:source>@verbatim&lt;form method="POST" action="/blade" class="form" novalidate&gt;
+    <x-slot:source>@verbatim&lt;form method="POST" action="/templates" class="form" novalidate&gt;
     @csrf
     &lt;label&gt;Name
         &lt;input name="name" value="{{ old('name') }}" @class(['is-invalid' =&gt; $errors-&gt;has('name')])&gt;
@@ -179,7 +179,7 @@
     &lt;/label&gt;
     &lt;button class="btn" type="submit"&gt;Validate&lt;/button&gt;
 &lt;/form&gt;@endverbatim</x-slot>
-<form method="POST" action="/blade" class="form" novalidate>
+<form method="POST" action="/templates" class="form" novalidate>
     @csrf
     <label>Name
         <input name="name" value="{{ old('name') }}" @class(['is-invalid' => $errors->has('name')])>

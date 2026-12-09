@@ -111,12 +111,13 @@ framework/                     "Illuminate", in assembly
   Translation/Translator.*.s   lang/<locale>.json: __(), trans(), trans_choice(), @lang, @choice, app()
   Translation/plurals.s        plural-rule locale lists (shared)
   View/Blade.*.s               Blade renderer: directives, layouts/sections/stacks, includes, scope
-  View/Expression.*.s          PHP expression parser + evaluator ({{ }}, @if, @php, ...)
+  View/Expression.*.s          the PHP interpreter: expressions, statements, closures, exceptions
   View/Helpers.*.s             whitelisted PHP functions + Str:: helpers, $loop/$attributes/$slot methods
   View/Components.*.s          <x-...> components: tags, attribute bag, slots, @props/@aware
   View/Session.*.s             csrf_token(), old(), session(), $errors, @csrf @method @error @session
   View/directives.s            directive name -> handler table (shared)
   View/functions.s             PHP function name -> handler table (shared)
+  View/exceptions.s            PHP / Laravel exception classes and their parents (shared)
   View/ENGINE.md               internals: value model, ABI, the contract between these files
   include/view.inc             value types and memory layouts (shared)
   Support/Value.*.s            PHP values: arrays (ordered maps), ==/===/<=>, casts, json_encode
@@ -126,6 +127,9 @@ framework/                     "Illuminate", in assembly
   Support/Sync.*.s             mutexes (futex / os_unfair_lock), atomics, sleep, CPU count
   Support/Float.*.s            IEEE doubles with PHP's formatting, parsing and rounding
   Support/Libm.*.s             musl's libm, so float math matches PHP bit for bit
+  Support/Collection.*.s       Illuminate\Support\Collection: collect() and ~95 methods
+Database/Connection.*.s        the DB facade: connections, bindings, transactions, query log
+Database/Drivers/              the driver vtable and the sqlite driver
 Database/Sqlite/*.*.s          a native SQLite: pager, b-trees, rollback journal, locks, and a SQL
   (under framework/)           engine (parser, planner, executor, functions incl. JSON1 and dates,
                                DDL, constraints, triggers) that reads and writes real .sqlite files
@@ -145,10 +149,11 @@ tests/smoke.sh                 black-box HTTP tests for any built binary
 tests/diff.sh                  arm64 vs x86_64: same requests, byte-identical responses
 tests/threads.sh               concurrency stress test of the threaded server, plus a benchmark
 framework/tests/blade/         Blade conformance: views/cases/, expected/ (from real Blade), state/, oracle/, run.sh
-framework/tests/db/            SQLite conformance against PHP's PDO sqlite and the sqlite3 CLI: SQL,
+framework/tests/db/            SQLite conformance against PHP's PDO sqlite and the official sqlite3 CLI: SQL,
                                storage, crash recovery, multi-threaded locking (run.sh)
 framework/tests/app/           the small app the framework's tests build against
 framework/framework.mk         the build, included by every application's Makefile
+framework/tools/               deps.sh (module dependency checker), sqlite3.sh (the pinned official sqlite3)
 starter/                       the starter application
 resources/views/**.blade.html  templates (re-read every request, so no rebuild needed)
 lang/<locale>.json             translations (re-read every request)

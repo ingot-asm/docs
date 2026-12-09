@@ -70,6 +70,7 @@ expect "docs slug is whitelisted"      404 "-"                           "$BASE/
 expect "GET /templates showcase"            200 "Lots of posts"               "$BASE/templates"
 expect "/templates: @push into the layout" 200 '<meta name="description" content="The template showcase">' "$BASE/templates"
 expect "/templates: components + slots"    200 '<strong>Heads up:</strong>'  "$BASE/templates"
+expect "/templates: form posts to /templates" 200 '<form method="POST" action="/templates"' "$BASE/templates"
 expect "/templates: lang/fr.json plurals"  200 "Beaucoup d&#039;articles"    "$BASE/templates"
 expect "/templates: :Name replacement"     200 "Welcome, Ada! / Bienvenue, Ada !" "$BASE/templates"
 expect "GET /api/posts"                200 '"count":4'                   "$BASE/api/posts"
