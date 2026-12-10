@@ -3,5 +3,5 @@
 // ============================================================================
 .include "ingot.inc"
 
-MIDDLEWARE _PreventRequestsDuringMaintenance
-MIDDLEWARE _RedirectTrailingSlash
+MIDDLEWARE _http_PreventRequestsDuringMaintenance
+MIDDLEWARE _http_RedirectTrailingSlash

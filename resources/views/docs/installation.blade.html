@@ -48,12 +48,12 @@
 <p>An Ingot application is a directory. Start from the starter app, fetch the framework, then build and serve it:</p>
 
 <pre><code class="language-shell">git clone https://github.com/ingot-asm/starter.git my-app &amp;&amp; cd my-app
-./ingot framework:install   # the framework version in framework.lock, into vendor/
+./anvil framework:install   # the framework version in framework.lock, into vendor/
 cp .env.example .env
 
 make                 # assemble and link bin/ingot-&lt;os&gt;-&lt;arch&gt; for this machine
-./ingot serve      # build (if needed) and start the server
-./ingot test       # start the server and run the HTTP smoke tests</code></pre>
+./anvil serve      # build (if needed) and start the server
+./anvil test       # start the server and run the HTTP smoke tests</code></pre>
 
 <h3>Choosing a Target</h3>
 
@@ -64,7 +64,7 @@ make OS=linux ARCH=x86_64    # bin/ingot-linux-x86_64
 make OS=darwin ARCH=arm64    # bin/ingot-darwin-arm64 (on a Mac)
 
 # run an arm64 build on an x86-64 Linux box through qemu-user
-OS=linux ARCH=arm64 RUNNER=qemu-aarch64 ./ingot serve</code></pre>
+OS=linux ARCH=arm64 RUNNER=qemu-aarch64 ./anvil serve</code></pre>
 
 <p>You should see the familiar banner:</p>
 

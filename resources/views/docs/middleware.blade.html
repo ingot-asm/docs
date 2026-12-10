@@ -32,15 +32,15 @@
 FN _EnsureTokenIsValid
     ENTER
     LSTR x0, "token"
-    bl _request_input               // $request-&gt;input('token')
+    bl _http_request_input               // $request-&gt;input('token')
     cbz x0, 1f                      // missing
     LSTR x2, "my-secret-token"
-    bl _slice_eq_cstr
+    bl _core_slice_eq_cstr
     cbz x0, 1f                      // wrong
     mov x0, #0                      // return $next($request);
     LEAVE
 1:  LSTR x0, "/"
-    bl _redirect_to                 // return redirect('/');
+    bl _http_redirect_to                 // return redirect('/');
     mov x0, #1                      // stop the pipeline
     LEAVE</code></pre>
 
@@ -52,8 +52,8 @@ FN _EnsureTokenIsValid
 
 <pre><code class="language-asm">.include "ingot.inc"
 
-MIDDLEWARE _PreventRequestsDuringMaintenance
-MIDDLEWARE _RedirectTrailingSlash
+MIDDLEWARE _http_PreventRequestsDuringMaintenance
+MIDDLEWARE _http_RedirectTrailingSlash
 MIDDLEWARE _EnsureTokenIsValid      // add yours here</code></pre>
 
 <p>Each line adds a record to the <code>middleware</code> registry, which runs in the order you wrote. <code>MIDDLEWARE fn, order, group</code> takes two optional arguments: an order (lower runs first; 0 by default) and a group. Global middleware is <code>MW_GLOBAL</code>; the session registers <code>StartSession</code> + <code>VerifyCsrfToken</code> as the <code>MW_WEB</code> group, which the router runs after a route matched (Laravel's <code>web</code> group).</p>
@@ -63,13 +63,13 @@ MIDDLEWARE _EnsureTokenIsValid      // add yours here</code></pre>
 <pre><code class="language-asm">    TLDG x0, T_req_path              // per-thread: see Requests
     TLDG x1, T_req_path_len
     LSTR x2, "/admin"
-    bl _slice_starts_cstr
+    bl _core_slice_starts_cstr
     cbz x0, Lpass                   // not an /admin URL: let it through</code></pre>
 
 <h2>Included Middleware</h2>
 
 <h3>PreventRequestsDuringMaintenance</h3>
-<p>If <code>storage/framework/down</code> exists, calls <code>abort(503)</code> and stops. <code>./ingot down</code> and <code>./ingot up</code> create and remove the file.</p>
+<p>If <code>storage/framework/down</code> exists, calls <code>abort(503)</code> and stops. <code>./anvil down</code> and <code>./anvil up</code> create and remove the file.</p>
 
 <h3>RedirectTrailingSlash</h3>
 <p>Sends <code>301</code> from <code>/posts/</code> to <code>/posts</code>, keeping the query string. Laravel's default <code>.htaccess</code> does the same, so it's here too.</p>

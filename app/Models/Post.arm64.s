@@ -25,7 +25,7 @@ FN _Post_where_slug
     mov x0, x19
     mov x1, x20
     ldr x2, [x23, #F_SLUG * 8]
-    bl _slice_eq_cstr
+    bl _core_slice_eq_cstr
     cbnz x0, 2f
     add x23, x23, #POST_FIELDS * 8
     sub x22, x22, #1

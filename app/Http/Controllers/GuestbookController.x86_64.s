@@ -22,15 +22,15 @@ FN _GuestbookController_index
 FN _GuestbookController_store
     ENTER
     LA rdi, l_rules
-    call _validate
+    call _validation_validate
     test rax, rax
     jz 9f
     LSTR rdi, "name"
-    call _request_input
+    call _http_request_input
     mov rbx, rax
     mov r12, rdx
     LSTR rdi, "message"
-    call _request_input
+    call _http_request_input
     mov rcx, rdx
     mov rdx, rax
     mov rdi, rbx
@@ -42,7 +42,7 @@ FN _GuestbookController_store
     LSTR rdi, "/guestbook"
     mov esi, 10
     mov edx, 303
-    call _redirect
+    call _http_redirect
 9:  LEAVE
 
 SECTION_CSTRING

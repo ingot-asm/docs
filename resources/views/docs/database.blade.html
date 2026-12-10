@@ -8,7 +8,7 @@
 
 <h2>Introduction</h2>
 
-<p>Ingot talks to SQLite databases through the same API as Laravel: the <code>DB</code> facade, raw SQL with bindings, transactions and a query log. Underneath there is no PDO and no libsqlite3. The database engine is Ingot's own SQLite, written in assembly (<code>framework/Database/Sqlite</code>). It reads and writes real <code>.sqlite</code> files, so the <code>sqlite3</code> command line tool, DB Browser or a PHP app can open the same file.</p>
+<p>Ingot talks to SQLite databases through the same API as Laravel: the <code>DB</code> facade, raw SQL with bindings, transactions and a query log. Underneath there is no PDO and no libsqlite3. The database engine is Ingot's own SQLite, written in assembly (<code>framework/Sqlite</code>). It reads and writes real <code>.sqlite</code> files, so the <code>sqlite3</code> command line tool, DB Browser or a PHP app can open the same file.</p>
 
 <p>Every example on this page is checked against real Laravel (<code>illuminate/database</code> 13) on a copy of the same database. The results, the error messages and the exception classes must match byte for byte.</p>
 
@@ -38,7 +38,7 @@ DB_FOREIGN_KEYS=true</code></pre>
 
 <p>You can try every example here from the command line:</p>
 
-<pre><code class="language-shell">./ingot tinker --execute="DB::select('select * from users')"</code></pre>
+<pre><code class="language-shell">./anvil tinker --execute="DB::select('select * from users')"</code></pre>
 
 <h3>Select</h3>
 
@@ -153,7 +153,7 @@ DB::getTablePrefix();                // ""</code></pre>
     <li>Transactions and savepoints with a rollback journal, so crashes are recovered by Ingot or by <code>sqlite3</code></li>
 </ul>
 
-<p>Run a SQL file directly with <code>./ingot db:sql file.sql</code>, or inspect a file with <code>./ingot db:dump --all</code> (see <a href="/docs/console">Console</a>).</p>
+<p>Run a SQL file directly with <code>./anvil db:sql file.sql</code>, or inspect a file with <code>./anvil db:dump --all</code> (see <a href="/docs/console">Console</a>).</p>
 
 <h2 id="known-deviations">Known Deviations</h2>
 

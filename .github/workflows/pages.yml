@@ -24,7 +24,7 @@ jobs:
       - id: pages
         uses: actions/configure-pages@v5
       - name: Fetch the framework (framework.lock)
-        run: ./ingot framework:install
+        run: ./anvil framework:install
       - name: Build (linux-x86_64, GNU binutils)
         run: make
       - name: Smoke tests

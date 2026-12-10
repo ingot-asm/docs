@@ -1,8 +1,9 @@
 #!/bin/sh
-# The ingot command line. The real work happens in bin/ingot-<os>-<arch>.
+# anvil — the application's command line (Laravel's artisan). The real work happens
+# in bin/ingot-<os>-<arch>; the package manager is the separate `ingot` client.
 #
 # The target defaults to this machine; override it like the Makefile:
-#   OS=linux ARCH=arm64 RUNNER=qemu-aarch64 ./ingot serve
+#   OS=linux ARCH=arm64 RUNNER=qemu-aarch64 ./anvil serve
 cd "$(dirname "$0")" || exit 1
 
 export OS ARCH
@@ -64,7 +65,7 @@ case "$1" in
     printf '  Lines of assembly ........ %s\n\n' "$(cat $(make -s sources) | wc -l | tr -d ' ')" ;;
   *)
     printf '\n  Ingot Framework \033[32m1.0.0\033[0m\n\n'
-    printf '  \033[33mUsage:\033[0m ./ingot <command>\n\n'
+    printf '  \033[33mUsage:\033[0m ./anvil <command>\n\n'
     printf '  \033[32mserve\033[0m        Serve the application (--port=8000 --host=127.0.0.1)\n'
     printf '  \033[32mroute:list\033[0m   List all registered routes\n'
     printf '  \033[32mtinker\033[0m       Evaluate an expression: tinker --execute="<expr>"\n'

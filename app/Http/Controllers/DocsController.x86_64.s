@@ -7,7 +7,7 @@
 FN _DocsController_index
     ENTER
     LSTR rdi, "/docs/installation"
-    call _redirect_to
+    call _http_redirect_to
     LEAVE
 
 # GET /docs/{page}   — public function show(string $page)
@@ -33,17 +33,17 @@ FN _DocsController_show
     jmp 9f
     # view name: "docs." . $page
 2:  lea rdi, [r12 + 8]
-    call _arena_alloc
+    call _core_arena_alloc
     test rax, rax
     jz 9f
     mov r13, rax
     mov rdi, rax
     LSTR rsi, "docs."
-    call _buf_cstr
+    call _core_buf_cstr
     mov rdi, rax
     mov rsi, rbx
     mov rdx, r12
-    call _mem_copy
+    call _core_mem_copy
     mov byte ptr [rax], 0
     mov rdi, r13
     lea rsi, [r12 + 5]
@@ -52,13 +52,13 @@ FN _DocsController_show
     jz 9f
     # highlight the sidebar: share "nav_{page}" => "active" ('-' becomes '_')
     lea rdi, [r12 + 8]
-    call _arena_alloc
+    call _core_arena_alloc
     test rax, rax
     jz 9f
     mov r14, rax
     mov rdi, rax
     LSTR rsi, "nav_"
-    call _buf_cstr
+    call _core_buf_cstr
     xor ecx, ecx
 3:  cmp rcx, r12
     jae 4f
@@ -79,8 +79,8 @@ FN _DocsController_show
     mov rdx, r12
     call _view_with
     mov rdi, r13
-    call _view
+    call _view_make
     LEAVE
 9:  mov edi, 404
-    call _abort
+    call _http_abort
     LEAVE

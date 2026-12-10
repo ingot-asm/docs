@@ -6,9 +6,9 @@
 // GET /api/posts   — PostResource::collection(Post::all())
 FN _ApiController_posts
     ENTER
-    bl _response_json
+    bl _http_response_json
     LA x0, j_data_open
-    bl _echo_cstr
+    bl _http_echo_cstr
     bl _Post_all
     mov x19, x0
     ldr x20, [x19, #COLL_COUNT]
@@ -19,77 +19,77 @@ FN _ApiController_posts
     b.hs 3f
     cbz x23, 2f
     LSTR x0, ","
-    bl _echo_cstr
+    bl _http_echo_cstr
 2:  mul x9, x23, x22
     add x24, x21, x9, lsl #3        // row
     LA x0, j_id
-    bl _echo_cstr
+    bl _http_echo_cstr
     ldr x0, [x24, #0]
-    bl _echo_cstr
+    bl _http_echo_cstr
     LA x0, j_slug
-    bl _echo_cstr
+    bl _http_echo_cstr
     ldr x0, [x24, #8]
-    bl _echo_json_cstr
+    bl _http_echo_json_cstr
     LA x0, j_title
-    bl _echo_cstr
+    bl _http_echo_cstr
     ldr x0, [x24, #16]
-    bl _echo_json_cstr
+    bl _http_echo_json_cstr
     LA x0, j_author
-    bl _echo_cstr
+    bl _http_echo_cstr
     ldr x0, [x24, #24]
-    bl _echo_json_cstr
+    bl _http_echo_json_cstr
     LA x0, j_date
-    bl _echo_cstr
+    bl _http_echo_cstr
     ldr x0, [x24, #32]
-    bl _echo_json_cstr
+    bl _http_echo_json_cstr
     LA x0, j_url
-    bl _echo_cstr
+    bl _http_echo_cstr
     ldr x0, [x24, #8]
-    bl _echo_cstr
+    bl _http_echo_cstr
     LA x0, j_obj_close
-    bl _echo_cstr
+    bl _http_echo_cstr
     add x23, x23, #1
     b 1b
 3:  LA x0, j_meta
-    bl _echo_cstr
+    bl _http_echo_cstr
     mov x0, x20
-    bl _echo_uint
+    bl _http_echo_uint
     LSTR x0, "}}"
-    bl _echo_cstr
+    bl _http_echo_cstr
     LEAVE
 
 // GET /api/status
 FN _ApiController_status
     ENTER
-    bl _response_json
+    bl _http_response_json
     LA x0, j_status_app
-    bl _echo_cstr
+    bl _http_echo_cstr
     LSTR x0, "APP_NAME"
     LSTR x1, "Ingot"
-    bl _env_or
-    bl _echo_json
+    bl _dotenv_env_or
+    bl _http_echo_json
     LA x0, j_status_rest
-    bl _echo_cstr
+    bl _http_echo_cstr
     LA x0, _platform_os
-    bl _echo_json_cstr
+    bl _http_echo_json_cstr
     LA x0, j_status_php
-    bl _echo_cstr
-    LDG x0, _requests_served
+    bl _http_echo_cstr
+    LDG x0, _foundation_requests_served
     add x0, x0, #1
-    bl _echo_uint
+    bl _http_echo_uint
     LA x0, j_status_uptime
-    bl _echo_cstr
+    bl _http_echo_cstr
     mov x0, #0
     bl _time
-    LDG x9, _boot_time
+    LDG x9, _foundation_boot_time
     sub x0, x0, x9
-    bl _echo_uint
+    bl _http_echo_uint
     LA x0, j_status_routes
-    bl _echo_cstr
-    bl _route_count                 // the routes the app registered
-    bl _echo_uint
+    bl _http_echo_cstr
+    bl _routing_route_count                 // the routes the app registered
+    bl _http_echo_uint
     LSTR x0, "}"
-    bl _echo_cstr
+    bl _http_echo_cstr
     LEAVE
 
 SECTION_CSTRING

@@ -25,7 +25,7 @@ FN _Post_where_slug
     mov rdi, rbx
     mov rsi, r12
     mov rdx, qword ptr [r14 + F_SLUG * 8]
-    call _slice_eq_cstr
+    call _core_slice_eq_cstr
     test rax, rax
     jnz 2f
     add r14, POST_FIELDS * 8

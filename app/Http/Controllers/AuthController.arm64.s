@@ -11,7 +11,7 @@ FN _AuthController_create
     bl _auth_id
     cbz x0, 1f
     LSTR x0, "/"
-    bl _redirect_to
+    bl _http_redirect_to
     LEAVE
 1:  VIEW "auth.login"
     LEAVE
@@ -26,14 +26,14 @@ FN _AuthController_create
 FN _AuthController_store
     ENTER
     LA x0, l_rules
-    bl _validate
+    bl _validation_validate
     cbz x0, 9f
     LSTR x0, "email"
-    bl _request_input
+    bl _http_request_input
     mov x19, x0
     mov x20, x1
     LSTR x0, "password"
-    bl _request_input
+    bl _http_request_input
     mov x2, x0
     mov x3, x1
     mov x0, x19
@@ -51,7 +51,7 @@ FN _AuthController_store
     LSTR x0, "/"
     mov x1, #1
     mov x2, #303
-    bl _redirect
+    bl _http_redirect
 9:  LEAVE
 
 // POST /logout
@@ -66,7 +66,7 @@ FN _AuthController_destroy
     LSTR x0, "/"
     mov x1, #1
     mov x2, #303
-    bl _redirect
+    bl _http_redirect
     LEAVE
 
 SECTION_CSTRING

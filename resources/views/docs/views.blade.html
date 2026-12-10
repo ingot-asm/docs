@@ -8,7 +8,7 @@
 
 <h2>Introduction</h2>
 
-<p>Writing HTML with <code>_echo_cstr</code> gets old quickly. Views keep your HTML in separate files. They live in <code>resources/views</code>, use the <code>.blade.html</code> extension, and are rendered by the <a href="/docs/templates">Blade engine</a>.</p>
+<p>Writing HTML with <code>_http_echo_cstr</code> gets old quickly. Views keep your HTML in separate files. They live in <code>resources/views</code>, use the <code>.blade.html</code> extension, and are rendered by the <a href="/docs/templates">Blade engine</a>.</p>
 
 <pre><code class="language-blade">&lt;!-- resources/views/greeting.blade.html --&gt;
 &lt;html&gt;
@@ -24,7 +24,7 @@
     bl _view_with_cstr              // -&gt;with('name', 'James')
     VIEW "greeting"                 // return view('greeting')</code></pre>
 
-<p><code>VIEW "name"</code> is shorthand for loading the name into <code>x0</code> and calling <code>_view</code>. Use <code>_view</code> directly when the name is built at runtime, as <code>DocsController</code> does with <code>"docs." . $page</code>.</p>
+<p><code>VIEW "name"</code> is shorthand for loading the name into <code>x0</code> and calling <code>_view_make</code>. Use <code>_view_make</code> directly when the name is built at runtime, as <code>DocsController</code> does with <code>"docs." . $page</code>.</p>
 
 <h3>Nested View Directories</h3>
 
@@ -69,12 +69,12 @@
 
 <h2>Sharing Data With All Views</h2>
 
-<p>Laravel uses <code>View::share()</code> for this. Here, at the start of every request, the <code>HOOK_REQUEST_READY</code> hooks bind the shared variables: the view layer's <code>_view_share_defaults</code> binds <code>$app_name</code> and the platform variables, the session binds <code>$errors</code>, and <code>_view_share_mark</code> runs last, making everything bound so far visible in components and <code>@each</code> items too, which otherwise only see their own data. To share your own, register a hook between them, for example in your service provider's file: <code>HOOK HOOK_REQUEST_READY, 100, _share_my_data</code>, where <code>_share_my_data</code> calls <code>_view_with</code>:</p>
+<p>Laravel uses <code>View::share()</code> for this. Here, at the start of every request, the <code>HOOK_REQUEST_READY</code> hooks bind the shared variables: the view layer's <code>_view_share_defaults</code> binds <code>$app_name</code> and the platform variables, the session binds <code>$errors</code>, and <code>_lang_view_share_mark</code> runs last, making everything bound so far visible in components and <code>@each</code> items too, which otherwise only see their own data. To share your own, register a hook between them, for example in your service provider's file: <code>HOOK HOOK_REQUEST_READY, 100, _share_my_data</code>, where <code>_share_my_data</code> calls <code>_view_with</code>:</p>
 
-<pre><code class="language-asm">    // framework/View/Command.arm64.s, _view_share_defaults
+<pre><code class="language-asm">    // framework/View/src/Command.arm64.s, _view_share_defaults
     LSTR x0, "APP_NAME"
     LSTR x1, "Ingot"
-    bl _env_or
+    bl _dotenv_env_or
     mov x2, x1
     mov x1, x0
     LSTR x0, "app_name"

@@ -7,7 +7,7 @@
 FN _HomeController_index
     ENTER
     WITH_LIT "title", "Welcome"
-    LDG rsi, _requests_served
+    LDG rsi, _foundation_requests_served
     inc rsi
     LSTR rdi, "requests"
     call _view_with_uint

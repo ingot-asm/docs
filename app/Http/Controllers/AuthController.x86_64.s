@@ -12,7 +12,7 @@ FN _AuthController_create
     test rax, rax
     jz 1f
     LSTR rdi, "/"
-    call _redirect_to
+    call _http_redirect_to
     LEAVE
 1:  VIEW "auth.login"
     LEAVE
@@ -27,15 +27,15 @@ FN _AuthController_create
 FN _AuthController_store
     ENTER
     LA rdi, l_rules
-    call _validate
+    call _validation_validate
     test rax, rax
     jz 9f
     LSTR rdi, "email"
-    call _request_input
+    call _http_request_input
     mov rbx, rax
     mov r12, rdx
     LSTR rdi, "password"
-    call _request_input
+    call _http_request_input
     mov rcx, rdx
     mov rdx, rax
     mov rdi, rbx
@@ -55,7 +55,7 @@ FN _AuthController_store
     LSTR rdi, "/"
     mov esi, 1
     mov edx, 303
-    call _redirect
+    call _http_redirect
 9:  LEAVE
 
 # POST /logout
@@ -70,7 +70,7 @@ FN _AuthController_destroy
     LSTR rdi, "/"
     mov esi, 1
     mov edx, 303
-    call _redirect
+    call _http_redirect
     LEAVE
 
 SECTION_CSTRING

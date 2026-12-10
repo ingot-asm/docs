@@ -19,7 +19,7 @@ FN _PostController_show
     bl _Post_where_slug             // Post::where('slug', $slug)->first()
     cbnz x0, 1f
     mov x0, #404                    // ...OrFail()
-    bl _abort
+    bl _http_abort
     LEAVE
 1:  mov x2, x0
     bl _Post_all

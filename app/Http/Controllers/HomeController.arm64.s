@@ -7,7 +7,7 @@
 FN _HomeController_index
     ENTER
     WITH_LIT "title", "Welcome"
-    LDG x1, _requests_served
+    LDG x1, _foundation_requests_served
     add x1, x1, #1
     LSTR x0, "requests"
     bl _view_with_uint

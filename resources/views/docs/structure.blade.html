@@ -8,7 +8,7 @@
 
 <h2>Introduction</h2>
 
-<p>The default layout should feel familiar. Your application code lives in <code>app</code>, <code>routes</code> and <code>resources</code>. The framework, the part that would be in <code>vendor/laravel/framework</code>, lives in <code>framework</code> here. A new application starts from the starter app instead, and gets the framework in <code>vendor/ingot/framework</code> with <code>./ingot framework:install</code>.</p>
+<p>The default layout should feel familiar. Your application code lives in <code>app</code>, <code>routes</code> and <code>resources</code>. The framework, the part that would be in <code>vendor/laravel/framework</code>, lives in <code>framework</code> here. A new application starts from the starter app instead, and gets the framework in <code>vendor/ingot/framework</code> with <code>./anvil framework:install</code>.</p>
 
 <p>Code that contains instructions exists once per CPU, as <code>Name.arm64.s</code> and <code>Name.x86_64.s</code> side by side. Files that are pure data, like the routes and the database tables, are plain <code>Name.s</code> and are shared by every build.</p>
 
@@ -23,42 +23,41 @@
 ├── database/
 │   ├── schema.inc              table shapes (field counts, slot sizes)
 │   └── tables/                 posts.s, guestbook_entries.s, users.s (shared data)
-├── framework/                  "Illuminate", in assembly
-│   ├── include/
-│   │   ├── ingot.inc           the one include: Route_get, BLADE_COMPONENT, COLL_*
-│   │   ├── registry.inc        the registries: HOOK, COMMAND, MIDDLEWARE, USER_PROVIDER, ...
-│   │   ├── core/               value.inc (values), thread.inc (TVAR, TLDG, TSTG, TLA), mem.inc
-│   │   ├── &lt;module&gt;/tvars.inc  each module's per-thread state
-│   │   ├── view.inc, session.inc, db.inc, sql.inc, sqlite.inc   modules' headers
-│   │   ├── arch/arm64/         arch.inc: FN, ENTER, LA, LSTR, VIEW for AArch64
-│   │   ├── arch/x86_64/        arch.inc: the same macros for x86-64
-│   │   ├── os/darwin/          os.inc: Mach-O sections, BSD socket constants
-│   │   └── os/linux/           os.inc: ELF sections, Linux socket constants
-│   ├── Platform/               Darwin.arm64.s, Linux.arm64.s, Linux.x86_64.s
+├── framework/                  "Illuminate", in assembly: one folder per package, each with
+│   │                           ingot.toml (its manifest), src/, include/ and tests/
+│   ├── Core/                   values, strings, JSON, the registries and Dispatch,
+│   │   │                       the memory manager, Sync (mutexes)
+│   │   └── include/            ingot.inc (the one include: Route_get, BLADE_COMPONENT, COLL_*),
+│   │                           registry.inc (HOOK, COMMAND, MIDDLEWARE, USER_PROVIDER, ...),
+│   │                           core/ (value.inc, thread.inc, mem.inc), arch/&lt;arch&gt;/core/controller.inc
+│   ├── Math/                   raw: floats + Libm (PHP-exact); Bridge/Ingot: float strings
+│   ├── Dotenv/                 raw: the .env parser; Bridge/Ingot: .env loading, env()
+│   ├── PlatformLinux/          Linux.arm64.s, Linux.x86_64.s, os.inc (ELF, Linux constants)
+│   ├── PlatformDarwin/         Darwin.arm64.s, os.inc (Mach-O, BSD constants)
+│   ├── Lang/                   the PHP interpreter: Expression, Helpers, Scope
+│   ├── Collections/            Collection, collect()
 │   ├── Foundation/             Kernel (boot, serve, HTTP kernel, request log), Threads (the
 │   │                           server's thread pool)
 │   ├── Console/                the console kernel: tinker, migrate, ... (commands registry)
-│   ├── Database/               Connection (DB::), Drivers/, and Sqlite/: a native SQLite
-│   │                           (pager, b-trees, journal, SQL engine)
+│   ├── Database/               Connection (DB::); src/Bridge/Sqlite: the sqlite driver
+│   ├── Sqlite/                 a native SQLite (pager, b-trees, journal, SQL engine)
 │   ├── Http/                   Request, Response, Middleware
-│   ├── Routing/Router.*.s      matching, route:list
-│   ├── View/                   Blade, Components, Command (view:render)
-│   ├── Lang/                   the PHP interpreter: Expression, Helpers, Scope
-│   ├── Session/                Store (in-memory sessions, CSRF), Bridge/View (@csrf, $errors, ...)
-│   ├── Validation/Validator.*.s
-│   ├── Auth/                   Guard, Bridge/View (@auth, @guest)
-│   ├── Translation/            Translator, plural rules, Bridge/View (@lang, @choice)
-│   ├── Support/                Str, Env, Value, Json, Float, Libm (PHP-exact floats), Registry,
-│   │                           Dispatch, Collection, Memory, Chunks, Heap, Sync (mutexes)
-│   ├── tools/                  modules.sh (MODULES=), deps.sh (module boundaries), sqlite3.sh
-│   ├── tests/                  Blade and SQLite conformance tests, and the small app they build
+│   ├── Routing/                Router: matching, route:list
+│   ├── View/                   Blade, Components, Command (view:render), view.inc
+│   ├── Session/                Store (in-memory sessions, CSRF), src/Bridge/View (@csrf, $errors, ...)
+│   ├── Validation/             Validator
+│   ├── Auth/                   Guard, src/Bridge/View (@auth, @guest)
+│   ├── Translation/            Translator, plural rules, src/Bridge/View (@lang, @choice)
+│   ├── tools/                  modules.sh (MODULES=), deps.sh (package boundaries),
+│   │                           packages.sh, sqlite3.sh
+│   ├── tests/                  the shared test harness and the small app the tests build
 │   └── framework.mk            the build rules (the Makefile includes it; MODULES=)
 ├── lang/                       en.json, fr.json (translations)
 ├── public/                     css/, js/, favicon.svg, robots.txt
 ├── resources/views/            *.blade.html
 ├── routes/web.s                (shared)
 ├── storage/framework/          the maintenance-mode flag lives here
-├── tests/smoke.sh              HTTP smoke tests (./ingot test)
+├── tests/smoke.sh              HTTP smoke tests (./anvil test)
 ├── tests/threads.sh            concurrency stress test and benchmark
 ├── build/&lt;os&gt;-&lt;arch&gt;/       object files (generated)
 ├── bin/ingot-&lt;os&gt;-&lt;arch&gt;  the application binary (generated)
@@ -72,14 +71,14 @@
 <p>Your code goes here. Controllers are <code>.s</code> files in <code>app/Http/Controllers</code>, models are in <code>app/Models</code>, and <code>AppServiceProvider</code> in <code>app/Providers</code> runs once at boot. Your app plugs into the framework with one-line <strong>contributions</strong>, never by defining symbols the framework calls: <code>Route_get</code> lines in <code>routes/web.s</code>, <code>MIDDLEWARE</code> in <code>app/Http/Kernel.s</code>, <code>BLADE_COMPONENT</code> in <code>app/View/components.s</code>, <code>SERVICE_PROVIDER</code> for the provider and <code>USER_PROVIDER</code> for the login's users. Leave one out and there is simply none of it. The Makefile finds every shared <code>.s</code> file and every <code>.&lt;arch&gt;.s</code> file for the CPU being built under <code>app</code>, <code>database</code>, <code>routes</code> and <code>framework</code>, so a new file is built automatically. If you only care about one CPU, you only need to write that one file. The other build will fail to link until its file exists.</p>
 
 <h3>The Database Directory</h3>
-<p>There is no database server. The SQLite engine lives in <code>framework/Database/Sqlite</code>, but the demo doesn't use it yet: its tables are still assembled straight into the binary as data: <code>database/tables/posts.s</code> holds the blog posts, and <code>guestbook_entries.s</code> holds the guestbook's storage and seed rows. They contain no instructions, so one copy serves every architecture.</p>
+<p>There is no database server. The SQLite engine lives in <code>framework/Sqlite</code>, but the demo doesn't use it yet: its tables are still assembled straight into the binary as data: <code>database/tables/posts.s</code> holds the blog posts, and <code>guestbook_entries.s</code> holds the guestbook's storage and seed rows. They contain no instructions, so one copy serves every architecture.</p>
 
 <h3>The Framework Directory</h3>
 <p>The framework itself. You can read all of it in an afternoon, and we encourage you to. Every file opens with a comment naming the Laravel class it stands in for.</p>
 
-<p>It is built from <strong>modules</strong>, like Symfony's components: each folder talks to the others only through its public header and the registries. So you can link only what you use. Set <code>MODULES</code> in the <code>Makefile</code> before the include, for example <code>MODULES = routing view</code> for a site with no sessions, logins or database; the build adds what those need and leaves the rest out (188 KB of code instead of 454 KB). The default is everything. <code>framework/MODULES.md</code> has the details.</p>
+<p>It is built from <strong>packages</strong>, like Symfony's components: each folder is one package (<code>ingot/core</code>, <code>ingot/view</code>, <code>ingot/sqlite</code>, ...) with its own manifest, <code>ingot.toml</code>, and talks to the others only through its public headers and the registries. So you can link only what you use. Set <code>MODULES</code> in the <code>Makefile</code> before the include, for example <code>MODULES = routing view</code> for a site with no sessions, logins or database; the build adds what those need and leaves the rest out (188 KB of code instead of 454 KB). The default is everything. <code>framework/MODULES.md</code> has the details.</p>
 
-<p><code>framework/Platform</code> is the only place that knows which operating system it runs on. On macOS it just names the platform, because <code>libSystem</code> supplies <code>_read</code>, <code>_socket</code> and the rest. On Linux it supplies those same functions as raw syscalls, plus the <code>_start</code> entry point. Everything above it is the same code on both systems.</p>
+<p>The platform packages, <code>framework/PlatformLinux</code> and <code>framework/PlatformDarwin</code>, are the only place that knows which operating system it runs on. On macOS it just names the platform, because <code>libSystem</code> supplies <code>_read</code>, <code>_socket</code> and the rest. On Linux it supplies those same functions as raw syscalls, plus the <code>_start</code> entry point. Everything above it is the same code on both systems.</p>
 
 <h3>The Lang Directory</h3>
 <p>Translation strings, one JSON file per locale, as in Laravel: <code>lang/fr.json</code> maps each English string to its French version. <code>__()</code>, <code>trans_choice()</code>, <code>@lang</code> and <code>@choice</code> read them; see <a href="/docs/templates#localization">Localization</a>.</p>
@@ -91,7 +90,7 @@
 <p>Your Blade views, and anonymous components in <code>resources/views/components</code>. They are read from disk on every request, so you can edit a template and refresh without rebuilding.</p>
 
 <h3>The Routes Directory</h3>
-<p><code>routes/web.s</code> holds the route table. Since it's assembly, adding a route means running <code>make</code> again (<code>./ingot serve</code> does that for you).</p>
+<p><code>routes/web.s</code> holds the route table. Since it's assembly, adding a route means running <code>make</code> again (<code>./anvil serve</code> does that for you).</p>
 
 <h3>The Storage Directory</h3>
 <p>Only <code>storage/framework/down</code> lives here, the maintenance-mode flag. There are no compiled views or logs to store, and sessions live in memory.</p>

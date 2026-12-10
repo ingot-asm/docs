@@ -20,7 +20,7 @@ FN _PostController_show
     test rax, rax
     jnz 1f
     mov edi, 404                            # ...OrFail()
-    call _abort
+    call _http_abort
     LEAVE
 1:  mov rbx, rax
     call _Post_all

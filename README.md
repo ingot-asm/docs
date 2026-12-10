@@ -15,30 +15,30 @@ of its Blade-compatible templates at `/templates`. It uses no PHP, no C and no
 | `linux-x86_64` | static ELF, no libc        | raw `syscall`                                  |
 
 ```sh
-./ingot serve            # http://127.0.0.1:8000  (--port=8080 --host=0.0.0.0)
-./ingot route:list       # printed by the asm binary itself
-./ingot down / up        # maintenance mode (503 via middleware)
-./ingot about
-./ingot test             # build, then run tests/smoke.sh against the binary
+./anvil serve            # http://127.0.0.1:8000  (--port=8080 --host=0.0.0.0)
+./anvil route:list       # printed by the asm binary itself
+./anvil down / up        # maintenance mode (503 via middleware)
+./anvil about
+./anvil test             # build, then run tests/smoke.sh against the binary
 bin/ingot-<os>-<arch> view:render welcome   # render one view to stdout (no server)
-./ingot tinker --execute="array_sum([1, 2, 3])"   # evaluate one expression, print its JSON
-./ingot tinker --execute="collect(DB::select('select * from users'))->pluck('name')"
-DB_DATABASE=app.sqlite ./ingot db:sql file.sql   # run SQL on an existing .sqlite file (native engine)
-./ingot db:dump [--all] [--check] file.sqlite       # print a database's schema and rows
-./ingot migrate[:fresh|:rollback|:status] | db:seed # stubs until phase D7
+./anvil tinker --execute="array_sum([1, 2, 3])"   # evaluate one expression, print its JSON
+./anvil tinker --execute="collect(DB::select('select * from users'))->pluck('name')"
+DB_DATABASE=app.sqlite ./anvil db:sql file.sql   # run SQL on an existing .sqlite file (native engine)
+./anvil db:dump [--all] [--check] file.sqlite       # print a database's schema and rows
+./anvil migrate[:fresh|:rollback|:status] | db:seed # stubs until phase D7
 ```
 
 ## Building
 
 `make` builds for the machine you're on. Pass `OS` and `ARCH` to pick a target
-(`./ingot` reads the same variables):
+(`./anvil` reads the same variables):
 
 ```sh
 make                          # native: bin/ingot-<os>-<arch>
 make OS=linux ARCH=arm64      # cross: uses aarch64-linux-gnu-as / -ld
 make OS=linux ARCH=x86_64     # cross: uses x86_64-linux-gnu-as / -ld
 make OS=darwin ARCH=arm64     # on a Mac: clang
-OS=linux ARCH=arm64 RUNNER=qemu-aarch64 ./ingot test   # run arm64 on an x86 box
+OS=linux ARCH=arm64 RUNNER=qemu-aarch64 ./anvil test   # run arm64 on an x86 box
 ```
 
 Override tools with `CROSS=`, `AS=` or `LD=`. Requirements: on macOS, the Xcode
@@ -74,7 +74,7 @@ is shared by every server thread. SIGINT/SIGTERM stop the server gracefully
 This is the demo and documentation site, an application on the
 [Ingot framework](https://github.com/ingot-asm/framework); new applications
 start from the [starter](https://github.com/ingot-asm/starter). The framework
-is fetched into `vendor/ingot/framework` by `./ingot framework:install`
+is fetched into `vendor/ingot/framework` by `./anvil framework:install`
 (pinned in `framework.lock`); `FRAMEWORK=../framework` builds against a local
 checkout. Paths below that start with `framework/` live in the framework.
 
@@ -90,53 +90,56 @@ Files with instructions come in pairs, `Name.arm64.s` and `Name.x86_64.s`. Pure
 data files (`Name.s`) are shared by every target.
 
 ```
-framework/                     "Illuminate", in assembly — modules (framework/MODULES.md)
-  include/ingot.inc            the one include: Route_get/post/put/patch/delete, BLADE_COMPONENT, COLL_*
-  include/registry.inc         the registries' macros: HOOK, COMMAND, HELPER, DIRECTIVE, ROUTE,
+framework/                     "Illuminate", in assembly — one folder per package (framework/MODULES.md);
+                               each has ingot.toml (its manifest), src/, include/ and tests/
+  Core/include/ingot.inc       the one include: Route_get/post/put/patch/delete, BLADE_COMPONENT, COLL_*
+  Core/include/registry.inc    the registries' macros: HOOK, COMMAND, HELPER, DIRECTIVE, ROUTE,
                                MIDDLEWARE, COMPONENT, USER_PROVIDER, SERVICE_PROVIDER (shared)
-  include/core/value.inc       the value model: value types and memory layouts (shared)
-  include/core/{thread,mem}.inc  the thread context (TVAR, TLDG, …) and memory layouts (shared)
-  include/<module>/tvars.inc   each module's per-thread state, merged per build (shared)
-  include/{view,session,db,sql,sqlite}.inc  modules' public headers (shared)
-  include/arch/<arch>/arch.inc FN/ENTER/LEAVE, LA/LDG/STG, LSTR, VIEW, WITH_LIT + calling convention
-  include/os/<os>/os.inc       SECTION_* and BSS macros, socket constants
-  Platform/<Os>.<arch>.s       the OS layer: Darwin names itself; Linux adds _start + raw syscalls;
-                               _random_bytes (getrandom / arc4random_buf)
-  */registry.s                 each module's registrations (hooks, commands, helpers, directives, …)
-  Foundation/Kernel.*.s        main(), `serve`, the HTTP request cycle, static files, request log
-  Foundation/Threads.*.s       the server: burstable thread pool (MIN/TARGET/MAX_THREADS), graceful shutdown
-  Console/Console.*.s          console kernel + commands (tinker, migrate*, ...; registry)
-  Http/Request.*.s             request line, headers, Content-Length body, input(), cookie(), _method
-  Http/Response.*.s            status/headers, Set-Cookie, echo + htmlspecialchars, JSON, redirect(), abort()
-  Http/Middleware.*.s          PreventRequestsDuringMaintenance, RedirectTrailingSlash, the middleware runner
-  Routing/Router.*.s           {param} matching, method spoofing, 404/405, HEAD→GET, route:list
-  Session/Store.*.s            in-memory sessions (256, LRU), flash data, StartSession, VerifyCsrfToken
-  Session/Bridge/View/         csrf_token(), old(), session(), $errors, @csrf @method @error @session
-  Validation/Validator.*.s     $request->validate(): required, max, min, email, in; redirect back
-  Auth/Guard.*.s               the session guard: attempt/login/logout, auth(); @auth/@guest in Auth/Bridge/View
-  Translation/Translator.*.s   lang/<locale>.json: __(), trans(), trans_choice(), app(); @lang/@choice in
-                               Translation/Bridge/View
-  Translation/plurals.s        plural-rule locale lists (shared)
-  View/Blade.*.s               Blade renderer: directives, layouts/sections/stacks, includes
-  View/Components.*.s          <x-...> components: tags, attribute bag, slots, @props/@aware
-  View/Command.*.s             view:render, the variables every view shares
+  Core/include/core/*.inc      the value model, the thread context (TVAR, TLDG, …), memory layouts
+  Core/include/arch/<arch>/    core/controller.inc: VIEW, WITH_LIT, WITH_CSTR
+  PlatformLinux/include/arch/<arch>/  arch.inc: FN/ENTER/LEAVE, LA/LDG/STG, LSTR + calling convention
+                               (each platform package ships the same arch.inc)
+  <Pkg>/include/               a package's public headers (view.inc, session.inc, db.inc, sql.inc, …)
+                               and its per-thread state (<pkg>/tvars.inc, merged per build)
+  PlatformLinux/, PlatformDarwin/   the OS layer: src/<Os>.<arch>.s (Darwin names itself; Linux adds
+                               _start + raw syscalls; _platform_random_bytes) and include/os.inc (SECTION_*, BSS)
+  */src/registry.s             each package's registrations (hooks, commands, helpers, directives, …)
+  Foundation/src/Kernel.*.s    main(), `serve`, the HTTP request cycle, static files, request log
+  Foundation/src/Threads.*.s   the server: burstable thread pool (MIN/TARGET/MAX_THREADS), graceful shutdown
+  Console/src/Console.*.s      console kernel + commands (tinker, migrate*, ...; registry)
+  Http/src/Request.*.s         request line, headers, Content-Length body, input(), cookie(), _method
+  Http/src/Response.*.s        status/headers, Set-Cookie, echo + htmlspecialchars, JSON, redirect(), abort()
+  Http/src/Middleware.*.s      PreventRequestsDuringMaintenance, RedirectTrailingSlash, the middleware runner
+  Routing/src/Router.*.s       {param} matching, method spoofing, 404/405, HEAD→GET, route:list
+  Session/src/Store.*.s        in-memory sessions (256, LRU), flash data, StartSession, VerifyCsrfToken
+  Session/src/Bridge/View/     csrf_token(), old(), session(), $errors, @csrf @method @error @session
+  Validation/src/Validator.*.s $request->validate(): required, max, min, email, in; redirect back
+  Auth/src/Guard.*.s           the session guard: attempt/login/logout, auth(); @auth/@guest in
+                               Auth/src/Bridge/View
+  Translation/src/Translator.*.s  lang/<locale>.json: __(), trans(), trans_choice(), app(); @lang/@choice
+                               in Translation/src/Bridge/View
+  Translation/src/plurals.s    plural-rule locale lists (shared)
+  View/src/Blade.*.s           Blade renderer: directives, layouts/sections/stacks, includes
+  View/src/Components.*.s      <x-...> components: tags, attribute bag, slots, @props/@aware
+  View/src/Command.*.s         view:render, the variables every view shares
   View/ENGINE.md               internals: value model, ABI, registries, the contract between these files
-  Lang/Expression.*.s          the PHP interpreter: expressions, statements, closures, exceptions
-  Lang/Helpers.*.s             the generic PHP functions + Str:: helpers
-  Lang/Scope.*.s               the variable scope stack
-  Lang/exceptions.s            PHP / Laravel exception classes and their parents (shared)
-  Support/Value.*.s            PHP values: arrays (ordered maps), ==/===/<=>, casts, json_encode
-  Support/{Registry,Dispatch}.*.s  the registries' lookups, and calls through them
-  Support/Json.*.s             json_decode (the translator's file reader)
-  Support/{Str,Memory,Env}.*.s strings, per-request arena + memory-limit fatals, file I/O, .env loader
-  Support/{Chunks,Heap}.*.s    the memory manager: budgets, 64 KiB chunk pool, persistent heap
-  Support/Sync.*.s             mutexes (futex / os_unfair_lock), atomics, sleep, CPU count
-  Support/Float.*.s            IEEE doubles with PHP's formatting, parsing and rounding
-  Support/Libm.*.s             musl's libm, so float math matches PHP bit for bit
-  Support/Collection.*.s       Illuminate\Support\Collection: collect() and ~95 methods
-  Database/Connection.*.s      the DB facade: connections, bindings, transactions, query log
-  Database/Drivers/            the driver vtable and the sqlite driver
-  Database/Sqlite/*.*.s        a native SQLite: pager, b-trees, rollback journal, locks, and a SQL
+  Lang/src/Expression.*.s      the PHP interpreter: expressions, statements, closures, exceptions
+  Lang/src/Helpers.*.s         the generic PHP functions + Str:: helpers
+  Lang/src/Scope.*.s           the variable scope stack
+  Lang/src/exceptions.s        PHP / Laravel exception classes and their parents (shared)
+  Core/src/Value.*.s           PHP values: arrays (ordered maps), ==/===/<=>, casts, json_encode
+  Core/src/{Registry,Dispatch}.*.s  the registries' lookups, and calls through them
+  Core/src/Json.*.s            json_decode (the translator's file reader)
+  Core/src/{Str,Memory,Env}.*.s  strings, per-request arena + memory-limit fatals, file I/O, .env loader
+  Core/src/{Chunks,Heap}.*.s   the memory manager: budgets, 64 KiB chunk pool, persistent heap
+  Core/src/Sync.*.s            mutexes (futex / os_unfair_lock), atomics, sleep, CPU count
+  Math/src/Float.*.s           IEEE doubles with PHP's formatting, parsing and rounding (ingot/math, raw)
+  Math/src/Libm.*.s            musl's libm, so float math matches PHP bit for bit
+  Dotenv/src/                  the .env parser (ingot/dotenv, raw) and its Ingot bridge, env()
+  Collections/src/Collection.*.s  Illuminate\Support\Collection: collect() and ~95 methods
+  Database/src/Connection.*.s  the DB facade: connections, bindings, transactions, query log
+  Database/src/Bridge/Sqlite/  the sqlite driver (linked when the sqlite package is in the build)
+  Sqlite/src/*.*.s             a native SQLite: pager, b-trees, rollback journal, locks, and a SQL
                                engine (parser, planner, executor, functions incl. JSON1 and dates,
                                DDL, constraints, triggers) that reads and writes real .sqlite files
 app/
@@ -154,12 +157,15 @@ routes/web.s                   the routes: Route_get … lines (shared)
 tests/smoke.sh                 black-box HTTP tests for any built binary
 tests/diff.sh                  arm64 vs x86_64: same requests, byte-identical responses
 tests/threads.sh               concurrency stress test of the threaded server, plus a benchmark
-framework/tests/blade/         Blade conformance: views/cases/, expected/ (from real Blade), state/, oracle/, run.sh
-framework/tests/db/            SQLite conformance against PHP's PDO sqlite and the official sqlite3 CLI: SQL,
-                               storage, crash recovery, multi-threaded locking (run.sh)
-framework/tests/app/           the small app the framework's tests build against
+framework/View/tests/blade/    Blade conformance: views/cases/, expected/ (from real Blade), state/, oracle/, run.sh
+framework/Sqlite/tests/        SQLite conformance against PHP's PDO sqlite and the official sqlite3 CLI: SQL,
+                               storage, crash recovery, multi-threaded locking (run by tests/db/run.sh)
+framework/<Pkg>/tests/cases/   interpreter cases run through tinker (Core, Lang, Collections, Database)
+framework/tests/               the shared harness: app/ (the small app the tests build), minimal/,
+                               db/run.sh + its oracle, diff.sh
 framework/framework.mk         the build, included by every application's Makefile
-framework/tools/               deps.sh (module dependency checker), sqlite3.sh (the pinned official sqlite3)
+framework/tools/               modules.sh (package selection), deps.sh (dependency checker), packages.sh,
+                               sqlite3.sh (the pinned official sqlite3)
 starter/                       the starter application
 resources/views/**.blade.html  templates (re-read every request, so no rebuild needed)
 lang/<locale>.json             translations (re-read every request)
@@ -188,7 +194,7 @@ FN _PostController_show
     bl _Post_where_slug          // Post::where('slug', $slug)->first()
     cbnz x0, 1f
     mov x0, #404
-    bl _abort                    // ->firstOrFail()
+    bl _http_abort                    // ->firstOrFail()
     LEAVE
 1:  mov x2, x0
     bl _Post_all
@@ -201,9 +207,9 @@ FN _PostController_show
 
 Helpers: `_view_with`, `_view_with_cstr`, `_view_with_uint`, `_view_with_int`,
 `_view_with_bool`, `_view_with_value`, `_view_with_collection`, `_view_with_row`,
-`_request_input`, `_request_cookie`, `_request_header`, `_route_param`,
-`_redirect`, `_abort`, `_response_status`, `_response_json`, `_response_header`,
-`_echo*`, `_validate`, `_validation_error`, `_session_flash_cstr`,
+`_http_request_input`, `_http_request_cookie`, `_http_request_header`, `_routing_route_param`,
+`_http_redirect`, `_http_abort`, `_http_response_status`, `_http_response_json`, `_http_response_header`,
+`_http_echo*`, `_validation_validate`, `_validation_error`, `_session_flash_cstr`,
 `_auth_attempt`, `_auth_login`, `_auth_logout`, `_auth_id`.
 
 ## Sessions, CSRF, validation, auth
@@ -219,7 +225,7 @@ Routed web requests (everything but `/api`) get Laravel's `web` middleware:
 - **CSRF:** `POST`/`PUT`/`PATCH`/`DELETE` need the session's token in the `_token`
   field or the `X-CSRF-TOKEN` header (compared in constant time), else 419.
 - **Method spoofing:** a `POST` with `_method=PUT|PATCH|DELETE` is routed as that method.
-- **Validation:** `_validate(rules)` checks `required`, `max:N`, `min:N`, `email`
+- **Validation:** `_validation_validate(rules)` checks `required`, `max:N`, `min:N`, `email`
   and `in:a,b` with Laravel's English messages; on failure it flashes the errors
   and the old input and answers `303` back (the `Referer` if it is this site, else
   the current path). Views read them with `$errors`, `@error` and `old()`.
@@ -234,8 +240,8 @@ input, or store, flash `status` and `303` (Post/Redirect/Get).
 ## Blade support
 
 The goal is a feature-for-feature Blade replica, checked byte for byte against
-real Blade (`illuminate/view`): every template in `framework/tests/blade/views/cases/` is
-rendered by both, and `framework/tests/blade/run.sh` diffs the results.
+real Blade (`illuminate/view`): every template in `framework/View/tests/blade/views/cases/` is
+rendered by both, and `framework/View/tests/blade/run.sh` diffs the results.
 
 - **Echoes:** `{{ }}` (escaped), `{!! !!}`, `{{-- --}}`, `@{{`, `@@`, `@verbatim`.
 - **Expressions:** a PHP subset: variables, `->` / `?->` / `[]`, string (with
@@ -294,7 +300,7 @@ exist for Laravel's one- and two-form locales only (`en`, `de`, `fr`, `ja`, …)
 make test                          # this site: tests/smoke.sh
 tests/threads.sh                   # thousands of concurrent requests, sessions, pool growth/shrink, shutdown
 tests/diff.sh                      # arm64 and x86_64 must answer every request identically
-make -C framework test             # the framework: Blade + SQLite conformance (its own test app)
+make -C framework test             # the framework: Blade + SQLite + interpreter conformance (its own test app)
 framework/tests/diff.sh            # the framework's arm64 / x86_64 parity
 make -C framework golden           # re-render the expected outputs with real Blade and
                                    # PDO sqlite + illuminate/database (needs PHP, sqlite3)

@@ -10,7 +10,7 @@
 
 <p>Ingot's templates are Blade-compatible. Blade is Laravel's templating engine; Ingot implements its syntax and behaviour. Real Blade compiles a template to PHP and runs that. With no PHP to compile to, the engine here is an interpreter: it reads the template, evaluates the PHP expressions inside it with its own expression engine, and streams the output straight into the response buffer.</p>
 
-<p>The goal is <strong>byte-for-byte</strong> compatibility. The framework's test suite renders every fixture in <code>tests/blade/views/cases</code> with this engine and compares the result with the output of real Blade (<code>illuminate/view</code>), including the whitespace Blade's compiled PHP leaves behind. The differences that remain are listed under <a href="#known-deviations">Known Deviations</a>.</p>
+<p>The goal is <strong>byte-for-byte</strong> compatibility. The framework's test suite renders every fixture in <code>View/tests/blade/views/cases</code> with this engine and compares the result with the output of real Blade (<code>illuminate/view</code>), including the whitespace Blade's compiled PHP leaves behind. The differences that remain are listed under <a href="#known-deviations">Known Deviations</a>.</p>
 
 <p>To see it all working, visit the <a href="/templates">template showcase</a>: a single page that uses every feature described here, next to its source. This page is itself a Blade template too. It extends <code>layouts.docs</code>, which extends <code>layouts.app</code>, and its body is wrapped in <code>&#64;verbatim</code> so the examples below aren't executed.</p>
 
@@ -21,14 +21,14 @@
 <table>
     <thead><tr><th>File</th><th>Role</th></tr></thead>
     <tbody>
-        <tr><td><code>framework/Support/Value</code></td><td>PHP values: <code>null</code>, bools, ints, strings, ordered arrays (copy-on-write), comparison, arithmetic, <code>json_encode</code></td></tr>
-        <tr><td><code>framework/Lang/Expression</code></td><td>parses and evaluates PHP expressions and <code>@php</code> statements</td></tr>
-        <tr><td><code>framework/Lang/Helpers</code>, <code>*/registry.s</code></td><td>the PHP functions a template may call (each module registers its own with <code>HELPER</code>), and builtin objects such as <code>$loop</code></td></tr>
-        <tr><td><code>framework/View/Blade</code>, <code>View/registry.s</code></td><td>the renderer, directives (registered with <code>DIRECTIVE</code>), layouts, sections, stacks, includes</td></tr>
-        <tr><td><code>framework/View/Components</code></td><td><code>&lt;x-…&gt;</code> tags, slots, <code>$attributes</code>, <code>@props</code>, <code>@aware</code></td></tr>
-        <tr><td><code>framework/Session/Bridge/View</code>, <code>framework/Auth/Bridge/View</code></td><td><code>@csrf</code>, <code>$errors</code>, <code>old()</code>, <code>session()</code>, <code>@auth</code></td></tr>
-        <tr><td><code>framework/Translation/Translator</code></td><td><code>__()</code>, <code>trans_choice()</code>, <code>@lang</code>, <code>@choice</code></td></tr>
-        <tr><td><code>framework/Support/Json</code></td><td>the JSON reader behind translations and <code>json_decode()</code></td></tr>
+        <tr><td><code>framework/Core/src/Value</code></td><td>PHP values: <code>null</code>, bools, ints, strings, ordered arrays (copy-on-write), comparison, arithmetic, <code>json_encode</code></td></tr>
+        <tr><td><code>framework/Lang/src/Expression</code></td><td>parses and evaluates PHP expressions and <code>@php</code> statements</td></tr>
+        <tr><td><code>framework/Lang/src/Helpers</code>, <code>*/registry.s</code></td><td>the PHP functions a template may call (each module registers its own with <code>HELPER</code>), and builtin objects such as <code>$loop</code></td></tr>
+        <tr><td><code>framework/View/src/Blade</code>, <code>View/src/registry.s</code></td><td>the renderer, directives (registered with <code>DIRECTIVE</code>), layouts, sections, stacks, includes</td></tr>
+        <tr><td><code>framework/View/src/Components</code></td><td><code>&lt;x-…&gt;</code> tags, slots, <code>$attributes</code>, <code>@props</code>, <code>@aware</code></td></tr>
+        <tr><td><code>framework/Session/src/Bridge/View</code>, <code>framework/Auth/src/Bridge/View</code></td><td><code>@csrf</code>, <code>$errors</code>, <code>old()</code>, <code>session()</code>, <code>@auth</code></td></tr>
+        <tr><td><code>framework/Translation/src/Translator</code></td><td><code>__()</code>, <code>trans_choice()</code>, <code>@lang</code>, <code>@choice</code></td></tr>
+        <tr><td><code>framework/Core/src/Json</code></td><td>the JSON reader behind translations and <code>json_decode()</code></td></tr>
     </tbody>
 </table>
 
@@ -66,7 +66,7 @@
 
 <h3>Functions</h3>
 
-<p>A template may call these functions. Each one is a <code>HELPER</code> line in the <code>registry.s</code> of the module that provides it (<code>framework/Lang/registry.s</code> for the generic PHP functions); anything else is an error.</p>
+<p>A template may call these functions. Each one is a <code>HELPER</code> line in the <code>registry.s</code> of the module that provides it (<code>framework/Lang/src/registry.s</code> for the generic PHP functions); anything else is an error.</p>
 
 <table>
     <thead><tr><th>Group</th><th>Functions</th></tr></thead>
@@ -366,7 +366,7 @@
 
 <pre><code class="language-asm">BLADE_COMPONENT "greeting", _Component_Greeting, "name"</code></pre>
 
-<p>Attributes named like a constructor parameter (<code>name</code>) are passed to the handler in a data array; the rest land in <code>$attributes</code>. The handler binds the component's public properties with <code>_view_with_*</code> and returns the view to render. See <code>app/View/Components/Greeting.arm64.s</code>. Its PHP twin, used by the conformance tests, is in <code>tests/blade/oracle/components.php</code>.</p>
+<p>Attributes named like a constructor parameter (<code>name</code>) are passed to the handler in a data array; the rest land in <code>$attributes</code>. The handler binds the component's public properties with <code>_view_with_*</code> and returns the view to render. See <code>app/View/Components/Greeting.arm64.s</code>. Its PHP twin, used by the conformance tests, is in <code>View/tests/blade/oracle/components.php</code>.</p>
 
 <h3>Dynamic Components</h3>
 
@@ -469,11 +469,11 @@
 
 <h2>Testing Against Real Blade</h2>
 
-<p>Every feature on this page is pinned by a fixture. In the framework, <code>tests/blade/run.sh</code> renders each <code>tests/blade/views/cases/*.blade.html</code> with <code>ingot view:render</code> and compares it, byte for byte, with <code>tests/blade/expected/*.html</code>, which <code>illuminate/view</code> produced (<code>make golden</code> regenerates them with the PHP oracle in <code>tests/blade/oracle</code>).</p>
+<p>Every feature on this page is pinned by a fixture. In the framework, <code>View/tests/blade/run.sh</code> renders each <code>View/tests/blade/views/cases/*.blade.html</code> with <code>anvil view:render</code> and compares it, byte for byte, with <code>View/tests/blade/expected/*.html</code>, which <code>illuminate/view</code> produced (<code>make golden</code> regenerates them with the PHP oracle in <code>View/tests/blade/oracle</code>).</p>
 
 <pre><code class="language-shell">cd framework
-make &amp;&amp; tests/blade/run.sh            # all cases
-VERBOSE=1 tests/blade/run.sh p6-lang   # one case, with a diff on failure</code></pre>
+make &amp;&amp; View/tests/blade/run.sh            # all cases
+VERBOSE=1 View/tests/blade/run.sh p6-lang   # one case, with a diff on failure</code></pre>
 
 <h2 id="known-deviations">Known Deviations</h2>
 

@@ -22,14 +22,14 @@ FN _GuestbookController_index
 FN _GuestbookController_store
     ENTER
     LA x0, l_rules
-    bl _validate
+    bl _validation_validate
     cbz x0, 9f
     LSTR x0, "name"
-    bl _request_input
+    bl _http_request_input
     mov x19, x0
     mov x20, x1
     LSTR x0, "message"
-    bl _request_input
+    bl _http_request_input
     mov x2, x0
     mov x3, x1
     mov x0, x19
@@ -41,7 +41,7 @@ FN _GuestbookController_store
     LSTR x0, "/guestbook"
     mov x1, #10
     mov x2, #303
-    bl _redirect
+    bl _http_redirect
 9:  LEAVE
 
 SECTION_CSTRING

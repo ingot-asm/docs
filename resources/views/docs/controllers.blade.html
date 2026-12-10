@@ -34,7 +34,7 @@ FN _UserController_show
 
 <pre><code class="language-asm">Route_get "/user/{id}", UserController, show, "user.show"</code></pre>
 
-<p>Run <code>make</code> (or restart <code>./ingot serve</code>) and visit <code>/user/42</code>.</p>
+<p>Run <code>make</code> (or restart <code>./anvil serve</code>) and visit <code>/user/42</code>.</p>
 
 <h3>Controllers Don't Return Responses</h3>
 
@@ -42,9 +42,9 @@ FN _UserController_show
 
 <ul>
     <li><code>VIEW "name"</code> renders a template into the body</li>
-    <li><code>_echo*</code> writes bytes directly (see <a href="/docs/responses">Responses</a>)</li>
-    <li><code>_response_status</code> / <code>_response_json</code> change the status or content type</li>
-    <li><code>_redirect_to</code> / <code>_abort</code> replace the response entirely</li>
+    <li><code>_http_echo*</code> writes bytes directly (see <a href="/docs/responses">Responses</a>)</li>
+    <li><code>_http_response_status</code> / <code>_http_response_json</code> change the status or content type</li>
+    <li><code>_http_redirect_to</code> / <code>_http_abort</code> replace the response entirely</li>
 </ul>
 
 <p>The kernel sends whatever is there when your function returns.</p>
@@ -71,7 +71,7 @@ FN _PostController_show
     bl _Post_where_slug             // Post::where('slug', $slug)-&gt;first()
     cbnz x0, 1f
     mov x0, #404                    // ...OrFail()
-    bl _abort
+    bl _http_abort
     LEAVE
 1:  mov x2, x0                      // the row
     bl _Post_all                    // its table, which describes the fields

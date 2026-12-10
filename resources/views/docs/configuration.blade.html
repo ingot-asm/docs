@@ -15,14 +15,14 @@ APP_ENV=local
 APP_HOST=127.0.0.1
 APP_PORT=8000</code></pre>
 
-<p>The loader in <code>framework/Support/Env.arm64.s</code> handles <code>KEY=VALUE</code> lines, <code>#</code> comments, surrounding whitespace, and values wrapped in double quotes. It does not handle variable interpolation, multi-line values, or <code>export</code> prefixes.</p>
+<p>The loader in <code>framework/Dotenv/src/Dotenv.arm64.s</code> (the raw parser; <code>env()</code> is its Ingot bridge) handles <code>KEY=VALUE</code> lines, <code>#</code> comments, surrounding whitespace, and values wrapped in double quotes. It does not handle variable interpolation, multi-line values, or <code>export</code> prefixes.</p>
 
 <h3>Environment Variables Win</h3>
 
-<p>As in Laravel, real environment variables take precedence over <code>.env</code>. Lookups call <code>getenv()</code> first and read the file only if that returns nothing. This is how <code>./ingot serve --port=9000</code> works: it exports <code>APP_PORT</code> before starting the binary.</p>
+<p>As in Laravel, real environment variables take precedence over <code>.env</code>. Lookups call <code>getenv()</code> first and read the file only if that returns nothing. This is how <code>./anvil serve --port=9000</code> works: it exports <code>APP_PORT</code> before starting the binary.</p>
 
-<pre><code class="language-shell">APP_PORT=9000 ./ingot serve
-./ingot serve --port=9000 --host=0.0.0.0</code></pre>
+<pre><code class="language-shell">APP_PORT=9000 ./anvil serve
+./anvil serve --port=9000 --host=0.0.0.0</code></pre>
 
 <h3>Available Options</h3>
 
@@ -32,7 +32,7 @@ APP_PORT=8000</code></pre>
         <tr><td><code>APP_NAME</code></td><td><code>Ingot</code></td><td>Shared with every view as <code>$app_name</code>, and returned by <code>/api/status</code>.</td></tr>
         <tr><td><code>APP_PORT</code></td><td><code>8000</code></td><td>TCP port to listen on.</td></tr>
         <tr><td><code>APP_HOST</code></td><td><code>127.0.0.1</code></td><td>Set to <code>0.0.0.0</code> to listen on all interfaces. Any other value means loopback.</td></tr>
-        <tr><td><code>APP_ENV</code></td><td>none</td><td>The environment name that Blade's <code>@env</code> and <code>@production</code> test. Read it yourself with <code>_env</code> for anything else.</td></tr>
+        <tr><td><code>APP_ENV</code></td><td>none</td><td>The environment name that Blade's <code>@env</code> and <code>@production</code> test. Read it yourself with <code>_dotenv_env</code> for anything else.</td></tr>
         <tr><td><code>APP_LOCALE</code></td><td><code>en</code></td><td>The locale for <a href="/docs/templates#localization">translations</a>: <code>__()</code> reads <code>lang/&lt;locale&gt;.json</code>.</td></tr>
         <tr><td><code>APP_FALLBACK_LOCALE</code></td><td>none</td><td>The locale whose lines and plural rules <code>trans_choice()</code> uses when the current locale has no translation for a key. (Laravel's skeleton defaults this to <code>en</code>.)</td></tr>
         <tr><td><code>LANG_PATH</code></td><td><code>lang</code></td><td>The directory holding the translation files.</td></tr>
@@ -50,32 +50,32 @@ APP_PORT=8000</code></pre>
         <tr><td><code>THREAD_IDLE_TIMEOUT</code></td><td><code>30</code></td><td>Seconds (or <code>500ms</code>) an extra thread may idle before it exits; after ten times that, the pool shrinks to <code>MIN_THREADS</code>.</td></tr>
         <tr><td><code>THREADS</code></td><td>none</td><td>Shorthand for <code>MIN = TARGET = MAX</code>. <code>THREADS=1</code> serves on a single thread.</td></tr>
         <tr><td><code>THREAD_DEBUG</code></td><td>off</td><td><code>1</code> logs thread starts and exits to stderr.</td></tr>
-        <tr><td><code>VIEW_PATH</code></td><td><code>resources/views</code></td><td>The view directory. The Blade conformance tests point it at <code>tests/blade/views</code>.</td></tr>
+        <tr><td><code>VIEW_PATH</code></td><td><code>resources/views</code></td><td>The view directory. The Blade conformance tests point it at <code>View/tests/blade/views</code>.</td></tr>
     </tbody>
 </table>
 
 <h2>Accessing Configuration Values</h2>
 
-<p>Use <code>_env</code> to read a value. It takes a key as a C string and returns a <em>slice</em>: a pointer in <code>x0</code> and a length in <code>x1</code>. If the key isn't set, <code>x0</code> is zero.</p>
+<p>Use <code>_dotenv_env</code> to read a value. It takes a key as a C string and returns a <em>slice</em>: a pointer in <code>x0</code> and a length in <code>x1</code>. If the key isn't set, <code>x0</code> is zero.</p>
 
 <pre><code class="language-asm">    LSTR x0, "APP_ENV"
-    bl _env                         // env('APP_ENV')
+    bl _dotenv_env                         // env('APP_ENV')
     cbz x0, 1f                      // not set
     LSTR x2, "production"
-    bl _slice_eq_cstr               // === 'production' ?
+    bl _core_slice_eq_cstr               // === 'production' ?
     cbnz x0, 2f
 1:  ...</code></pre>
 
-<p>Use <code>_env_or</code> to fall back to a default, like <code>env('APP_NAME', 'Ingot')</code>:</p>
+<p>Use <code>_dotenv_env_or</code> to fall back to a default, like <code>env('APP_NAME', 'Ingot')</code>:</p>
 
 <pre><code class="language-asm">    LSTR x0, "APP_NAME"
     LSTR x1, "Ingot"
-    bl _env_or                      // x0 = ptr, x1 = len
-    bl _echo_json                   // e.g. write it into a JSON response</code></pre>
+    bl _dotenv_env_or                      // x0 = ptr, x1 = len
+    bl _http_echo_json                   // e.g. write it into a JSON response</code></pre>
 
 <div class="callout note">
     <strong>Note</strong>
-    <p>Values returned by <code>_env</code> point into a buffer that is read once at boot and lives as long as the process, so you can keep them across requests. Most other strings you get during a request live in the request arena and are gone once the response is sent. See <a href="/docs/assembly#memory">Memory</a>.</p>
+    <p>Values returned by <code>_dotenv_env</code> point into a buffer that is read once at boot and lives as long as the process, so you can keep them across requests. Most other strings you get during a request live in the request arena and are gone once the response is sent. See <a href="/docs/assembly#memory">Memory</a>.</p>
 </div>
 
 <h2>Compile-Time Limits</h2>
@@ -85,12 +85,12 @@ APP_PORT=8000</code></pre>
 <table>
     <thead><tr><th>Constant</th><th>Value</th><th>File</th></tr></thead>
     <tbody>
-        <tr><td><code>REQ_HDR_MAX</code></td><td>64 KiB</td><td><code>Http/Request.arm64.s</code>, request line + headers (the body and the response grow up to the memory limits)</td></tr>
-        <tr><td><code>MAX_PARAMS</code></td><td>4</td><td><code>Routing/Router.arm64.s</code>, route parameters per route</td></tr>
-        <tr><td><code>MAX_VARS</code></td><td>2048</td><td><code>include/core/value.inc</code>, live view variables (all scopes)</td></tr>
-        <tr><td><code>MAX_FILES</code></td><td>128</td><td><code>View/Blade.arm64.s</code>, distinct view files per render</td></tr>
-        <tr><td><code>MAX_ITER</code></td><td>1,000,000</td><td><code>View/Blade.arm64.s</code>, iterations of one Blade loop (a runaway-loop guard)</td></tr>
-        <tr><td><code>thr_rcvto</code></td><td>5 s</td><td><code>Foundation/Threads.arm64.s</code>, a connection's read timeout</td></tr>
+        <tr><td><code>REQ_HDR_MAX</code></td><td>64 KiB</td><td><code>Http/src/Request.arm64.s</code>, request line + headers (the body and the response grow up to the memory limits)</td></tr>
+        <tr><td><code>MAX_PARAMS</code></td><td>4</td><td><code>Routing/src/Router.arm64.s</code>, route parameters per route</td></tr>
+        <tr><td><code>MAX_VARS</code></td><td>2048</td><td><code>Core/include/core/value.inc</code>, live view variables (all scopes)</td></tr>
+        <tr><td><code>MAX_FILES</code></td><td>128</td><td><code>View/src/Blade.arm64.s</code>, distinct view files per render</td></tr>
+        <tr><td><code>MAX_ITER</code></td><td>1,000,000</td><td><code>View/src/Blade.arm64.s</code>, iterations of one Blade loop (a runaway-loop guard)</td></tr>
+        <tr><td><code>thr_rcvto</code></td><td>5 s</td><td><code>Foundation/src/Threads.arm64.s</code>, a connection's read timeout</td></tr>
     </tbody>
 </table>
 
@@ -98,8 +98,8 @@ APP_PORT=8000</code></pre>
 
 <p>When the file <code>storage/framework/down</code> exists, every request gets a <code>503</code> that renders <code>errors/503.blade.html</code>. Create and remove the file with Artisan:</p>
 
-<pre><code class="language-shell">./ingot down
-./ingot up</code></pre>
+<pre><code class="language-shell">./anvil down
+./anvil up</code></pre>
 
 <p>The <code>PreventRequestsDuringMaintenance</code> middleware checks for the file on every request, so the change applies immediately and you don't need to restart the server.</p>
 

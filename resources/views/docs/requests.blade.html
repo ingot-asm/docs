@@ -8,7 +8,7 @@
 
 <h2>Accessing the Request</h2>
 
-<p>There's no <code>$request</code> object to inject. The current request is a set of per-thread variables that <code>_request_parse</code> fills in: every server thread has its own, in its <a href="/docs/lifecycle#threads">context block</a>. Read one with <code>TLDG</code> and the variable's <code>T_</code> offset (<code>_req_path</code> is <code>T_req_path</code>):</p>
+<p>There's no <code>$request</code> object to inject. The current request is a set of per-thread variables that <code>_http_request_parse</code> fills in: every server thread has its own, in its <a href="/docs/lifecycle#threads">context block</a>. Read one with <code>TLDG</code> and the variable's <code>T_</code> offset (<code>_req_path</code> is <code>T_req_path</code>):</p>
 
 <table>
     <thead><tr><th>Variable</th><th>Contains</th><th>Laravel</th></tr></thead>
@@ -22,20 +22,20 @@
 </table>
 
 <pre><code class="language-asm">    LSTR x0, "POST"
-    bl _request_method_is           // $request-&gt;isMethod('post')
+    bl _http_request_method_is           // $request-&gt;isMethod('post')
     cbnz x0, 1f
 
     TLDG x0, T_req_path
     TLDG x1, T_req_path_len
     LSTR x2, "/api/"
-    bl _slice_starts_cstr           // $request-&gt;is('api/*')</code></pre>
+    bl _core_slice_starts_cstr           // $request-&gt;is('api/*')</code></pre>
 
 <h2>Retrieving Input</h2>
 
-<p><code>_request_input</code> works like <code>$request->input()</code>. It checks the query string first, then a form-encoded body. The value it returns is percent-decoded (with <code>+</code> as a space) and trimmed, the same as Laravel's <code>TrimStrings</code> middleware:</p>
+<p><code>_http_request_input</code> works like <code>$request->input()</code>. It checks the query string first, then a form-encoded body. The value it returns is percent-decoded (with <code>+</code> as a space) and trimmed, the same as Laravel's <code>TrimStrings</code> middleware:</p>
 
 <pre><code class="language-asm">    LSTR x0, "name"
-    bl _request_input               // x0 = ptr, x1 = len
+    bl _http_request_input               // x0 = ptr, x1 = len
     cbz x0, Lmissing                // $request-&gt;missing('name')
     cbz x1, Lempty                  // present, but blank</code></pre>
 
@@ -52,13 +52,13 @@
 
 <h2>Validation</h2>
 
-<p><code>$request-&gt;validate()</code> is <code>_validate</code> (<code>framework/Validation/Validator.arm64.s</code>). It takes a table of field and rule strings and supports <code>required</code>, <code>max:N</code>, <code>min:N</code>, <code>email</code> and <code>in:a,b</code>, with Laravel's English messages. Here is the demo's <code>GuestbookController@store</code>:</p>
+<p><code>$request-&gt;validate()</code> is <code>_validation_validate</code> (<code>framework/Validation/src/Validator.arm64.s</code>). It takes a table of field and rule strings and supports <code>required</code>, <code>max:N</code>, <code>min:N</code>, <code>email</code> and <code>in:a,b</code>, with Laravel's English messages. Here is the demo's <code>GuestbookController@store</code>:</p>
 
 <pre><code class="language-asm">// POST /guestbook
 FN _GuestbookController_store
     ENTER
     LA x0, l_rules
-    bl _validate                    // $request-&gt;validate([...])
+    bl _validation_validate                    // $request-&gt;validate([...])
     cbz x0, 9f                      // failed: already redirected back
     ...                             // GuestbookEntry::create($validated)
     LSTR x0, "status"
@@ -67,7 +67,7 @@ FN _GuestbookController_store
     LSTR x0, "/guestbook"
     mov x1, #10
     mov x2, #303
-    bl _redirect                    // Post/Redirect/Get
+    bl _http_redirect                    // Post/Redirect/Get
 9:  LEAVE
 
 SECTION_CSTRING

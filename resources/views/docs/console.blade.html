@@ -8,9 +8,9 @@
 
 <h2>Introduction</h2>
 
-<p><code>ingot</code> is the command line interface included with every Ingot application, much like Laravel's Artisan. It's a small shell script in the project root. Commands that need the application, such as <code>serve</code> and <code>route:list</code>, are carried out by the assembly binary. Running it with no arguments lists the commands:</p>
+<p><code>anvil</code> is the command line interface included with every Ingot application, much like Laravel's Artisan (the package manager, <code>ingot</code>, is a separate tool). It's a small shell script in the project root. Commands that need the application, such as <code>serve</code> and <code>route:list</code>, are carried out by the assembly binary. Running it with no arguments lists the commands:</p>
 
-<pre><code class="language-shell">./ingot</code></pre>
+<pre><code class="language-shell">./anvil</code></pre>
 
 <table>
     <thead><tr><th>Command</th><th>Description</th></tr></thead>
@@ -31,9 +31,9 @@
 
 <h2>Serving Your Application</h2>
 
-<pre><code class="language-shell">./ingot serve
-./ingot serve --port=8080
-./ingot serve --host=0.0.0.0 --port=80</code></pre>
+<pre><code class="language-shell">./anvil serve
+./anvil serve --port=8080
+./anvil serve --host=0.0.0.0 --port=80</code></pre>
 
 <p>The server runs in the foreground, on a pool of threads (see <a href="/docs/lifecycle#threads">Threads</a>), until you press <kbd>Ctrl+C</kbd>. Requests already in flight are allowed to finish. If the port is taken, you get an error instead:</p>
 
@@ -41,7 +41,7 @@
 
 <h2>Listing Routes</h2>
 
-<pre><code class="language-shell">./ingot route:list</code></pre>
+<pre><code class="language-shell">./anvil route:list</code></pre>
 
 <pre><code class="language-text">  GET|HEAD  / ....................................... home › HomeController@index
   GET|HEAD  /about ................................. about › PageController@about
@@ -56,7 +56,7 @@
 
 <h2>Writing Commands</h2>
 
-<p>Commands live in the <code>commands</code> registry: <code>_kernel_main</code> looks <code>argv[1]</code> up there, and every module adds its own (<code>serve</code>, <code>route:list</code>, <code>tinker</code>, <code>db:sql</code>, ...). Your app adds one the same way. To add <code>inspire</code>, create <code>app/Console/Inspire.arm64.s</code> (and its <code>.x86_64.s</code> twin):</p>
+<p>Commands live in the <code>commands</code> registry: <code>_foundation_kernel_main</code> looks <code>argv[1]</code> up there, and every module adds its own (<code>serve</code>, <code>route:list</code>, <code>tinker</code>, <code>db:sql</code>, ...). Your app adds one the same way. To add <code>inspire</code>, create <code>app/Console/Inspire.arm64.s</code> (and its <code>.x86_64.s</code> twin):</p>
 
 <pre><code class="language-asm">.include "ingot.inc"
 
@@ -66,13 +66,13 @@ COMMAND "inspire", _InspireCommand  // ingot inspire
 FN _InspireCommand
     ENTER
     LSTR x0, "\n  Simplicity is the ultimate sophistication. Also, fewer registers.\n\n"
-    bl _print_cstr
+    bl _core_print_cstr
     mov x0, #0                      // exit code
     LEAVE</code></pre>
 
 <p>A command receives <code>argc</code> and <code>argv</code> as <code>main()</code> did; returning <code>-1</code> prints the usage instead.</p>
 
-<p>Then add a line to the <code>ingot</code> script so <code>./ingot inspire</code> calls <code>$RUNNER ./$BIN inspire</code>. The helpers for writing to the console are <code>_print(ptr, len)</code>, <code>_print_cstr(cstr)</code> and <code>_print_uint(n)</code>.</p>
+<p>Then add a line to the <code>anvil</code> script so <code>./anvil inspire</code> calls <code>$RUNNER ./$BIN inspire</code>. The helpers for writing to the console are <code>_core_print(ptr, len)</code>, <code>_core_print_cstr(cstr)</code> and <code>_core_print_uint(n)</code>.</p>
 
 <nav class="docs-pager"><a href="/docs/structure">← Directory Structure</a><a href="/docs/lifecycle">Request Lifecycle →</a></nav>
 @endverbatim

@@ -7,7 +7,7 @@
 FN _DocsController_index
     ENTER
     LSTR x0, "/docs/installation"
-    bl _redirect_to
+    bl _http_redirect_to
     LEAVE
 
 // GET /docs/{page}   — public function show(string $page)
@@ -32,14 +32,14 @@ FN _DocsController_show
     b 9f
     // view name: "docs." . $page
 2:  add x0, x20, #8
-    bl _arena_alloc
+    bl _core_arena_alloc
     cbz x0, 9f
     mov x21, x0
     LSTR x1, "docs."
-    bl _buf_cstr
+    bl _core_buf_cstr
     mov x1, x19
     mov x2, x20
-    bl _mem_copy
+    bl _core_mem_copy
     strb wzr, [x0]
     mov x0, x21
     add x1, x20, #5
@@ -47,11 +47,11 @@ FN _DocsController_show
     cbz x0, 9f
     // highlight the sidebar: share "nav_{page}" => "active" ('-' becomes '_')
     add x0, x20, #8
-    bl _arena_alloc
+    bl _core_arena_alloc
     cbz x0, 9f
     mov x22, x0
     LSTR x1, "nav_"
-    bl _buf_cstr
+    bl _core_buf_cstr
     mov x9, #0
 3:  cmp x9, x20
     b.hs 4f
@@ -71,8 +71,8 @@ FN _DocsController_show
     mov x2, x20
     bl _view_with
     mov x0, x21
-    bl _view
+    bl _view_make
     LEAVE
 9:  mov x0, #404
-    bl _abort
+    bl _http_abort
     LEAVE

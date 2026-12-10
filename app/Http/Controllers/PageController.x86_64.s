@@ -8,12 +8,12 @@ FN _PageController_about
     ENTER
     xor edi, edi
     call _time
-    LDG rcx, _boot_time
+    LDG rcx, _foundation_boot_time
     sub rax, rcx
     mov rsi, rax
     LSTR rdi, "uptime"
     call _view_with_uint
-    LDG rsi, _requests_served
+    LDG rsi, _foundation_requests_served
     inc rsi
     LSTR rdi, "requests"
     call _view_with_uint
@@ -35,14 +35,14 @@ FN _PageController_hello
 FN _PageController_spoof
     ENTER
     LSTR rdi, "text/plain; charset=UTF-8"
-    call _response_type
+    call _http_response_type
     LSTR rdi, "Method: "
-    call _echo_cstr
+    call _http_echo_cstr
     TLDG rdi, T_req_method
     TLDG rsi, T_req_method_len
-    call _echo
+    call _http_echo
     LSTR rdi, "\n"
-    call _echo_cstr
+    call _http_echo_cstr
     LEAVE
 
 # GET /templates — the template showcase (resources/views/templates.blade.html)
@@ -63,7 +63,7 @@ FN _PageController_templates
 FN _PageController_templatesForm
     ENTER
     LA rdi, l_showcase_rules
-    call _validate
+    call _validation_validate
     test rax, rax
     jz 9f
     LSTR rdi, "status"
@@ -72,7 +72,7 @@ FN _PageController_templatesForm
     LSTR rdi, "/templates#forms"
     mov esi, 16
     mov edx, 303
-    call _redirect
+    call _http_redirect
 9:  LEAVE
 
 SECTION_CSTRING

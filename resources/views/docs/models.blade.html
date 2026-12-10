@@ -8,7 +8,7 @@
 
 <h2>Introduction</h2>
 
-<p>Ingot has its own SQLite, written in assembly: <code>framework/Database/Sqlite</code> reads and writes real <code>.sqlite</code> files, and you can already run SQL against one with <code>DB_DATABASE=app.sqlite ./ingot db:sql file.sql</code> (the file must exist; <code>touch</code> makes an empty one). The <a href="/docs/database"><code>DB</code> facade</a> already runs raw SQL against it, and the query builder, migrations and Eloquent are being built on top. Until Eloquent lands, a model is a <strong>table in memory</strong>: rows of C-string fields with a small header that Blade knows how to read.</p>
+<p>Ingot has its own SQLite, written in assembly: <code>framework/Sqlite</code> reads and writes real <code>.sqlite</code> files, and you can already run SQL against one with <code>DB_DATABASE=app.sqlite ./anvil db:sql file.sql</code> (the file must exist; <code>touch</code> makes an empty one). The <a href="/docs/database"><code>DB</code> facade</a> already runs raw SQL against it, and the query builder, migrations and Eloquent are being built on top. Until Eloquent lands, a model is a <strong>table in memory</strong>: rows of C-string fields with a small header that Blade knows how to read.</p>
 
 <h2>The Collection Format</h2>
 
@@ -71,7 +71,7 @@ FN _Post_where_slug
     mov x0, x19
     mov x1, x20
     ldr x2, [x23, #F_SLUG * 8]      // this row's slug
-    bl _slice_eq_cstr
+    bl _core_slice_eq_cstr
     cbnz x0, 2f
     add x23, x23, #POST_FIELDS * 8  // next row
     sub x22, x22, #1

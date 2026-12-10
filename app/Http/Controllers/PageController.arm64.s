@@ -8,11 +8,11 @@ FN _PageController_about
     ENTER
     mov x0, #0
     bl _time
-    LDG x9, _boot_time
+    LDG x9, _foundation_boot_time
     sub x1, x0, x9
     LSTR x0, "uptime"
     bl _view_with_uint
-    LDG x1, _requests_served
+    LDG x1, _foundation_requests_served
     add x1, x1, #1
     LSTR x0, "requests"
     bl _view_with_uint
@@ -34,14 +34,14 @@ FN _PageController_hello
 FN _PageController_spoof
     ENTER
     LSTR x0, "text/plain; charset=UTF-8"
-    bl _response_type
+    bl _http_response_type
     LSTR x0, "Method: "
-    bl _echo_cstr
+    bl _http_echo_cstr
     TLDG x0, T_req_method
     TLDG x1, T_req_method_len
-    bl _echo
+    bl _http_echo
     LSTR x0, "\n"
-    bl _echo_cstr
+    bl _http_echo_cstr
     LEAVE
 
 // GET /templates — the template showcase (resources/views/templates.blade.html)
@@ -62,7 +62,7 @@ FN _PageController_templates
 FN _PageController_templatesForm
     ENTER
     LA x0, l_showcase_rules
-    bl _validate
+    bl _validation_validate
     cbz x0, 9f
     LSTR x0, "status"
     LSTR x1, "Validation passed. (The showcase stores nothing.)"
@@ -70,7 +70,7 @@ FN _PageController_templatesForm
     LSTR x0, "/templates#forms"
     mov x1, #16
     mov x2, #303
-    bl _redirect
+    bl _http_redirect
 9:  LEAVE
 
 SECTION_CSTRING

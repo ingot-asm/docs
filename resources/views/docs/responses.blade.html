@@ -15,70 +15,70 @@
 <table>
     <thead><tr><th>Function</th><th>Writes</th></tr></thead>
     <tbody>
-        <tr><td><code>_echo(ptr, len)</code></td><td>raw bytes</td></tr>
-        <tr><td><code>_echo_cstr(cstr)</code></td><td>a C string, raw</td></tr>
-        <tr><td><code>_echo_e(ptr, len)</code></td><td>HTML-escaped, the same as Blade's <code>{{ }}</code> and <code>htmlspecialchars(ENT_QUOTES)</code></td></tr>
-        <tr><td><code>_echo_uint(n)</code></td><td>an unsigned integer in decimal</td></tr>
-        <tr><td><code>_echo_json(ptr, len)</code></td><td>a quoted, escaped JSON string</td></tr>
-        <tr><td><code>_echo_json_cstr(cstr)</code></td><td>the same, for C strings</td></tr>
-        <tr><td><code>_response_clear()</code></td><td>discards everything written so far</td></tr>
+        <tr><td><code>_http_echo(ptr, len)</code></td><td>raw bytes</td></tr>
+        <tr><td><code>_http_echo_cstr(cstr)</code></td><td>a C string, raw</td></tr>
+        <tr><td><code>_http_echo_e(ptr, len)</code></td><td>HTML-escaped, the same as Blade's <code>{{ }}</code> and <code>htmlspecialchars(ENT_QUOTES)</code></td></tr>
+        <tr><td><code>_http_echo_uint(n)</code></td><td>an unsigned integer in decimal</td></tr>
+        <tr><td><code>_http_echo_json(ptr, len)</code></td><td>a quoted, escaped JSON string</td></tr>
+        <tr><td><code>_http_echo_json_cstr(cstr)</code></td><td>the same, for C strings</td></tr>
+        <tr><td><code>_http_response_clear()</code></td><td>discards everything written so far</td></tr>
     </tbody>
 </table>
 
 <pre><code class="language-asm">FN _HelloController_plain
     ENTER
     LSTR x0, "text/plain; charset=UTF-8"
-    bl _response_type
+    bl _http_response_type
     LSTR x0, "Hello from x0. You are visitor #"
-    bl _echo_cstr
-    LDG x0, _requests_served
-    bl _echo_uint
+    bl _http_echo_cstr
+    LDG x0, _foundation_requests_served
+    bl _http_echo_uint
     LEAVE</code></pre>
 
 <h3>Status Codes</h3>
 
 <pre><code class="language-asm">    mov x0, #201
-    bl _response_status             // response(..., 201)</code></pre>
+    bl _http_response_status             // response(..., 201)</code></pre>
 
 <p>Reason phrases are built in for 200, 201, 204, 301, 302, 303, 400, 403, 404, 405, 419, 422, 500 and 503. Other codes are sent with the phrase <code>Unknown</code>.</p>
 
 <h2>JSON Responses</h2>
 
-<p><code>_response_json</code> sets the content type. You write the JSON yourself, so keep the literal parts of the document in the data section, where <code>.asciz</code> handles <code>\"</code> escapes:</p>
+<p><code>_http_response_json</code> sets the content type. You write the JSON yourself, so keep the literal parts of the document in the data section, where <code>.asciz</code> handles <code>\"</code> escapes:</p>
 
 <pre><code class="language-asm">FN _ApiController_ping
     ENTER
-    bl _response_json               // response()-&gt;json(...)
+    bl _http_response_json               // response()-&gt;json(...)
     LA x0, j_open
-    bl _echo_cstr                   // {"pong":true,"requests":
-    LDG x0, _requests_served
-    bl _echo_uint
+    bl _http_echo_cstr                   // {"pong":true,"requests":
+    LDG x0, _foundation_requests_served
+    bl _http_echo_uint
     LA x0, j_name
-    bl _echo_cstr                   // ,"app":
+    bl _http_echo_cstr                   // ,"app":
     LSTR x0, "APP_NAME"
     LSTR x1, "Ingot"
-    bl _env_or
-    bl _echo_json                   // "Ingot" (quoted + escaped)
+    bl _dotenv_env_or
+    bl _http_echo_json                   // "Ingot" (quoted + escaped)
     LSTR x0, "}"
-    bl _echo_cstr
+    bl _http_echo_cstr
     LEAVE
 
 .section __TEXT,__cstring,cstring_literals
 j_open: .asciz "{\"pong\":true,\"requests\":"
 j_name: .asciz ",\"app\":"</code></pre>
 
-<p>Always write user-supplied or model data with <code>_echo_json</code>. It adds the quotes and escapes <code>"</code>, <code>\</code> and control characters.</p>
+<p>Always write user-supplied or model data with <code>_http_echo_json</code>. It adds the quotes and escapes <code>"</code>, <code>\</code> and control characters.</p>
 
 <h2>Redirects</h2>
 
 <pre><code class="language-asm">    LSTR x0, "/dashboard"
-    bl _redirect_to                 // redirect('/dashboard'), 302
+    bl _http_redirect_to                 // redirect('/dashboard'), 302
 
     // or choose the status yourself, given a (ptr, len) slice:
     LSTR x0, "/guestbook"
     mov x1, #10
     mov x2, #303
-    bl _redirect                    // redirect(...)-&gt;setStatusCode(303)</code></pre>
+    bl _http_redirect                    // redirect(...)-&gt;setStatusCode(303)</code></pre>
 
 <p>A redirect replaces the body with a small HTML page that includes a <code>&lt;meta refresh&gt;</code> fallback, and sets the <code>Location</code> header. The target URL is copied into the arena, so you can build it in a temporary buffer.</p>
 
@@ -94,11 +94,11 @@ X-Frame-Options: SAMEORIGIN
 X-Content-Type-Options: nosniff
 Connection: close</code></pre>
 
-<p>You can set the status, <code>Content-Type</code> and <code>Location</code>, and add headers with <code>_response_header(name_cstr, value_ptr, value_len)</code> (a value containing CR or LF is refused). <code>_response_cookie(name_cstr, value_ptr, value_len)</code> adds a <code>Set-Cookie</code> with <code>path=/; httponly; samesite=lax</code>; the session cookie is set that way.</p>
+<p>You can set the status, <code>Content-Type</code> and <code>Location</code>, and add headers with <code>_http_response_header(name_cstr, value_ptr, value_len)</code> (a value containing CR or LF is refused). <code>_http_response_cookie(name_cstr, value_ptr, value_len)</code> adds a <code>Set-Cookie</code> with <code>path=/; httponly; samesite=lax</code>; the session cookie is set that way.</p>
 
 <h2>HEAD Requests</h2>
 
-<p>For a <code>HEAD</code> request the router runs your <code>GET</code> action as usual, and <code>_response_send</code> sends the headers, including the correct <code>Content-Length</code>, without the body. You don't need to handle it.</p>
+<p>For a <code>HEAD</code> request the router runs your <code>GET</code> action as usual, and <code>_http_response_send</code> sends the headers, including the correct <code>Content-Length</code>, without the body. You don't need to handle it.</p>
 
 <nav class="docs-pager"><a href="/docs/requests">← Requests &amp; Validation</a><a href="/docs/views">Views →</a></nav>
 @endverbatim

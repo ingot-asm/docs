@@ -18,12 +18,12 @@ _gb_mutex: .quad 0
 FN _GuestbookEntry_all
     ENTER
     # room for the most rows there can be, taken before locking (an arena
-    # failure unwinds through _mem_catch: never with the mutex held)
+    # failure unwinds through _core_mem_catch: never with the mutex held)
     mov edi, 32 + GB_MAX_ENTRIES * GB_NFIELDS * 8 + GB_MAX_ENTRIES * GB_SLOT
-    call _arena_alloc
+    call _core_arena_alloc
     mov rbx, rax                            # [header 32][rows][slots]
     LA rdi, _gb_mutex
-    call _mutex_lock
+    call _core_mutex_lock
     LA rax, _GuestbookEntry_table
     mov rcx, qword ptr [rax]                # count
     mov qword ptr [rbx], rcx
@@ -60,7 +60,7 @@ FN _GuestbookEntry_all
     dec r12
     jmp 1b
 2:  LA rdi, _gb_mutex
-    call _mutex_unlock
+    call _core_mutex_unlock
     mov rax, rbx
     LEAVE
 
@@ -78,7 +78,7 @@ FN _GuestbookEntry_boot
     LA rdi, _gb_rows_dyn
     LA rsi, _gb_seed
     mov edx, GB_NFIELDS * 2 * 8
-    jmp _mem_copy
+    jmp _core_mem_copy
 
 # (dst_end) internal leaf: copy at most rcx bytes of slice (rsi, rdx) to rdi,
 # NUL-terminate; returns the NUL's address in rax
@@ -105,7 +105,7 @@ FN _GuestbookEntry_create
     mov qword ptr [rsp], rdx
     mov qword ptr [rsp + 8], rcx
     LA rdi, _gb_mutex
-    call _mutex_lock
+    call _core_mutex_lock
     # slot = total % MAX
     LDG r13, _gb_total                      # total
     mov rax, r13
@@ -125,7 +125,7 @@ FN _GuestbookEntry_create
     mov byte ptr [rdi], 35                  # '#'
     inc rdi
     lea rsi, [r13 + 1]
-    call _buf_uint
+    call _core_buf_uint
     mov byte ptr [rax], 0
     lea rdi, [r14 + GB_OFF_MESSAGE]
     mov rsi, qword ptr [rsp]
@@ -167,5 +167,5 @@ FN _GuestbookEntry_create
     cmova rax, rcx
     mov qword ptr [r15 + COLL_COUNT], rax
     LA rdi, _gb_mutex
-    call _mutex_unlock
+    call _core_mutex_unlock
     LEAVE

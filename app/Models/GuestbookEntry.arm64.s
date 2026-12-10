@@ -18,14 +18,14 @@ _gb_mutex: .quad 0
 FN _GuestbookEntry_all
     ENTER
     // room for the most rows there can be, taken before locking (an arena
-    // failure unwinds through _mem_catch: never with the mutex held)
+    // failure unwinds through _core_mem_catch: never with the mutex held)
     mov x0, #(32 + GB_MAX_ENTRIES * GB_NFIELDS * 8)
     add x0, x0, #(GB_MAX_ENTRIES * GB_SLOT) & 0xfff
     add x0, x0, #((GB_MAX_ENTRIES * GB_SLOT) >> 12), lsl #12
-    bl _arena_alloc
+    bl _core_arena_alloc
     mov x19, x0                     // [header 32][rows][slots]
     LA x0, _gb_mutex
-    bl _mutex_lock
+    bl _core_mutex_lock
     LA x20, _GuestbookEntry_table
     ldp x9, x10, [x20]              // count, nfields
     stp x9, x10, [x19]
@@ -58,7 +58,7 @@ FN _GuestbookEntry_all
     sub x21, x21, #1
     b 1b
 2:  LA x0, _gb_mutex
-    bl _mutex_unlock
+    bl _core_mutex_unlock
     mov x0, x19
     LEAVE
 
@@ -76,7 +76,7 @@ FN _GuestbookEntry_boot
     LA x0, _gb_rows_dyn
     LA x1, _gb_seed
     mov x2, #GB_NFIELDS * 2 * 8
-    b _mem_copy
+    b _core_mem_copy
 
 // (dst_end) internal: copy at most x3 bytes of slice (x1,x2) to x0, NUL-terminate
 _gb_copy:
@@ -98,7 +98,7 @@ FN _GuestbookEntry_create
     mov x21, x2
     mov x22, x3
     LA x0, _gb_mutex
-    bl _mutex_lock
+    bl _core_mutex_lock
     // slot = total % MAX
     LA x23, _gb_total
     ldr x24, [x23]
@@ -118,7 +118,7 @@ FN _GuestbookEntry_create
     mov w9, #35                     // '#'
     strb w9, [x0], #1
     add x1, x24, #1
-    bl _buf_uint
+    bl _core_buf_uint
     strb wzr, [x0]
     add x0, x25, #GB_OFF_MESSAGE
     mov x1, x21
@@ -158,5 +158,5 @@ FN _GuestbookEntry_create
     csel x9, x9, x10, ls
     str x9, [x26, #COLL_COUNT]
     LA x0, _gb_mutex
-    bl _mutex_unlock
+    bl _core_mutex_unlock
     LEAVE

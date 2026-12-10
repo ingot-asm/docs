@@ -8,10 +8,10 @@
 
 <h2>HTTP Exceptions</h2>
 
-<p>To stop and send an HTTP error from anywhere, call <code>_abort</code>:</p>
+<p>To stop and send an HTTP error from anywhere, call <code>_http_abort</code>:</p>
 
 <pre><code class="language-asm">    mov x0, #404
-    bl _abort                       // abort(404)
+    bl _http_abort                       // abort(404)
     LEAVE                           // then return. Unlike PHP's abort(), this one doesn't unwind for you.</code></pre>
 
 <div class="callout warning">
@@ -19,7 +19,7 @@
     <p>In PHP, <code>abort()</code> throws an exception. Here it is an ordinary function call that returns to you, and there are no exceptions to throw. Return right after calling it, or your code will keep running and write more output after the error page.</p>
 </div>
 
-<p><code>_abort</code> clears the body, sets the status, and renders <code>resources/views/errors/{code}.blade.html</code> if that file exists, with <code>$message</code> bound to the status text. Otherwise it writes a plain-text fallback:</p>
+<p><code>_http_abort</code> clears the body, sets the status, and renders <code>resources/views/errors/{code}.blade.html</code> if that file exists, with <code>$message</code> bound to the status text. Otherwise it writes a plain-text fallback:</p>
 
 <pre><code class="language-text">404 | Not Found</code></pre>
 
@@ -57,7 +57,7 @@
 
 <p>Redirect it like any other process output:</p>
 
-<pre><code class="language-shell">./ingot serve &gt;&gt; storage/requests.log</code></pre>
+<pre><code class="language-shell">./anvil serve &gt;&gt; storage/requests.log</code></pre>
 
 <h2>When Things Really Go Wrong</h2>
 

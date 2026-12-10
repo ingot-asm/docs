@@ -12,15 +12,15 @@
 
 <h2>Lifecycle Overview</h2>
 
-<h3>First Steps: <code>_kernel_main</code></h3>
+<h3>First Steps: <code>_foundation_kernel_main</code></h3>
 
-<p>Laravel's entry point is <code>public/index.php</code>. Ours is <code>_kernel_main</code> in <code>framework/Foundation/Kernel.arm64.s</code>. The platform layer calls it after it has set up the main thread's context (see <a href="#threads">Threads</a>). It runs once:</p>
+<p>Laravel's entry point is <code>public/index.php</code>. Ours is <code>_foundation_kernel_main</code> in <code>framework/Foundation/src/Kernel.arm64.s</code>. The platform layer calls it after it has set up the main thread's context (see <a href="#threads">Threads</a>). It runs once:</p>
 
 <ol>
-    <li><code>_env_load</code> reads <code>.env</code>, and <code>_mem_boot</code> applies the memory settings (<code>MEMORY_LIMIT</code>, <code>MEMORY_REQUEST_LIMIT</code>, ...) and reserves the address space.</li>
+    <li><code>_dotenv_env_load</code> reads <code>.env</code>, and <code>_core_mem_boot</code> applies the memory settings (<code>MEMORY_LIMIT</code>, <code>MEMORY_REQUEST_LIMIT</code>, ...) and reserves the address space.</li>
     <li>The <strong>boot hooks</strong> run: every module's own (the helper index, sorting the route and middleware tables), then your service providers. <code>SERVICE_PROVIDER _AppServiceProvider_boot</code> registers yours; the demo uses it to seed the guestbook.</li>
-    <li>It records <code>_boot_time</code>, then looks <code>argv[1]</code> up in the <strong>commands</strong> registry: <code>serve</code> (also with no argument), <code>route:list</code>, <code>view:render</code>, <code>tinker</code>, <code>db:sql</code>, ... An unknown name prints the usage.</li>
-    <li>For <code>serve</code>, it reads the thread settings (<code>_threads_config</code>), ignores <code>SIGPIPE</code>, calls <code>socket</code>, <code>setsockopt(SO_REUSEADDR)</code>, <code>bind</code> and <code>listen</code>, prints the banner, and hands the socket to the thread pool (<code>_threads_serve</code>).</li>
+    <li>It records <code>_foundation_boot_time</code>, then looks <code>argv[1]</code> up in the <strong>commands</strong> registry: <code>serve</code> (also with no argument), <code>route:list</code>, <code>view:render</code>, <code>tinker</code>, <code>db:sql</code>, ... An unknown name prints the usage.</li>
+    <li>For <code>serve</code>, it reads the thread settings (<code>_foundation_threads_config</code>), ignores <code>SIGPIPE</code>, calls <code>socket</code>, <code>setsockopt(SO_REUSEADDR)</code>, <code>bind</code> and <code>listen</code>, prints the banner, and hands the socket to the thread pool (<code>_foundation_threads_serve</code>).</li>
 </ol>
 
 <h3 id="threads">Threads</h3>
@@ -35,10 +35,10 @@
     <li><kbd>Ctrl+C</kbd> or <code>SIGTERM</code> stops accepting, lets in-flight requests finish, joins every worker and exits.</li>
 </ul>
 
-<p>Each worker runs this loop, in <code>framework/Foundation/Threads.arm64.s</code>. All of them block in <code>accept</code> on the same listening socket, and the kernel hands each new connection to one of them:</p>
+<p>Each worker runs this loop, in <code>framework/Foundation/src/Threads.arm64.s</code>. All of them block in <code>accept</code> on the same listening socket, and the kernel hands each new connection to one of them:</p>
 
 <pre><code class="language-asm">Lw_next:
-    LDG x9, _thr_stop               // shutting down?
+    LDG x9, _foundation_thr_stop               // shutting down?
     cbnz x9, Lw_stopped
     mov x0, x20                     // the listening socket
     mov x1, #0
@@ -46,66 +46,66 @@
     bl _accept                      // wakes every 250 ms to check the flags
     sxtw x21, w0
     tbnz x21, #63, Lw_idle          // nothing yet: retire if idle too long
-    LA x0, _thr_busy
+    LA x0, _foundation_thr_busy
     mov x1, #1
-    bl _atomic_add                  // the supervisor watches this count
+    bl _core_atomic_add                  // the supervisor watches this count
     ...                             // SO_RCVTIMEO = 5s (SO_NOSIGPIPE on macOS)
     mov x0, x21
-    bl _http_handle                 // the HTTP kernel
+    bl _foundation_http_handle                 // the HTTP kernel
     mov x0, x21
     bl _close
-    LA x0, _thr_busy
+    LA x0, _foundation_thr_busy
     mov x1, #-1
-    bl _atomic_add
+    bl _core_atomic_add
     b Lw_next</code></pre>
 
 <p>Everything a request touches is either private to its thread or locked. Each thread has a <strong>context block</strong>, found through the CPU's thread register (<code>TPIDR_EL0</code> on arm64 Linux, <code>fs</code> on x86-64). It holds the request and response buffers, the arena, and the Blade, expression and validation state. The few things threads share are guarded by mutexes: the session table, the guestbook and the request log. Sessions follow Laravel's load-at-start, save-at-end model, so two concurrent requests in one session are last-write-wins, as in Laravel's default (non-blocking) sessions.</p>
 
 <h3>The HTTP Kernel</h3>
 
-<p><code>_http_handle</code> plays the role of <code>Illuminate\Foundation\Http\Kernel::handle()</code>:</p>
+<p><code>_foundation_http_handle</code> plays the role of <code>Illuminate\Foundation\Http\Kernel::handle()</code>:</p>
 
 <ol>
     <li><strong>Start the clock</strong> with <code>clock_gettime_nsec_np</code>. The duration ends up in the request log.</li>
-    <li><strong>Reset per-request state</strong>: <code>_arena_reset</code>, <code>_response_reset</code> (status 200, <code>text/html</code>, empty body), then the <code>HOOK_REQUEST_START</code> hooks: each module clears its own (views, the session, the matched route).</li>
-    <li><strong>Read the request</strong>: <code>_request_read</code> reads until the end of the headers, then keeps reading until it has <code>Content-Length</code> bytes of body.</li>
-    <li><strong>Parse it</strong>: <code>_request_parse</code> splits out the method, path, query string and body. A malformed request gets <code>abort(400)</code>.</li>
+    <li><strong>Reset per-request state</strong>: <code>_core_arena_reset</code>, <code>_http_response_reset</code> (status 200, <code>text/html</code>, empty body), then the <code>HOOK_REQUEST_START</code> hooks: each module clears its own (views, the session, the matched route).</li>
+    <li><strong>Read the request</strong>: <code>_http_request_read</code> reads until the end of the headers, then keeps reading until it has <code>Content-Length</code> bytes of body.</li>
+    <li><strong>Parse it</strong>: <code>_http_request_parse</code> splits out the method, path, query string and body. A malformed request gets <code>abort(400)</code>.</li>
     <li><strong>Share view data</strong> (<code>HOOK_REQUEST_READY</code>): <code>APP_NAME</code> is bound as <code>$app_name</code>, and the session's <code>$errors</code>, like <code>View::share()</code>.</li>
     <li><strong>Dispatch</strong>: middleware, then the router (see below). Then <code>HOOK_REQUEST_HANDLED</code>: the session sets its cookie.</li>
-    <li><strong>Send</strong>: <code>_response_send</code> builds the status line and headers, then writes headers and body.</li>
-    <li><strong>Log</strong>: <code>_log_request</code> prints the timestamp, method, path, status and duration.</li>
+    <li><strong>Send</strong>: <code>_http_response_send</code> builds the status line and headers, then writes headers and body.</li>
+    <li><strong>Log</strong>: <code>_foundation_log_request</code> prints the timestamp, method, path, status and duration.</li>
 </ol>
 
 <h3>Middleware, Routing and Dispatch</h3>
 
-<p>Here is <code>_kernel_dispatch</code> in full. The kernel knows only the core modules: it reaches the router, the session and the views through <strong>registries</strong> (see <a href="/docs/assembly">Assembly for PHP Developers</a>), so a build without them still links:</p>
+<p>Here is <code>_foundation_kernel_dispatch</code> in full. The kernel knows only the core modules: it reaches the router, the session and the views through <strong>registries</strong> (see <a href="/docs/assembly">Assembly for PHP Developers</a>), so a build without them still links:</p>
 
-<pre><code class="language-asm">FN _kernel_dispatch
+<pre><code class="language-asm">FN _foundation_kernel_dispatch
     ENTER
     mov x0, #MW_GLOBAL
-    bl _middleware_run              // the app's MIDDLEWARE lines, in order
+    bl _http_middleware_run              // the app's MIDDLEWARE lines, in order
     cbnz x0, 9f                     // middleware short-circuited
     mov x0, #HOOK_DISPATCH
-    bl _hook_find                   // the router (Routing registers it)
+    bl _core_hook_find                   // the router (Routing registers it)
     mov x1, #0
     cbz x0, 3f                      // no router: nothing is routed
     blr x0                          // match, the route's middleware, the action
     cbnz x0, 9f
 3:  mov x20, x1                     // the URI exists for another method?
     LSTR x0, "GET"
-    bl _request_method_is
+    bl _http_request_method_is
     TLDG x9, T_req_is_head          // per-thread: see Threads above
     orr x0, x0, x9
     cbz x0, 4f
-    bl _serve_static                // try public/{path}
+    bl _foundation_serve_static                // try public/{path}
     cbnz x0, 9f
 4:  mov x0, #404
     cbz x20, 5f
     mov x0, #405                    // the URI exists, but not for this method
-5:  bl _abort
+5:  bl _http_abort
 9:  LEAVE</code></pre>
 
-<p>The router's half, <code>_router_handle</code>, matches the request against the route table, runs the <code>web</code> middleware group (<code>StartSession</code> + <code>VerifyCsrfToken</code>, not for <code>/api</code>) and calls the controller action.</p>
+<p>The router's half, <code>_routing_router_handle</code>, matches the request against the route table, runs the <code>web</code> middleware group (<code>StartSession</code> + <code>VerifyCsrfToken</code>, not for <code>/api</code>) and calls the controller action.</p>
 
 <p>That covers the whole lifecycle. There is no container, no facades and no event dispatcher.</p>
 
@@ -114,7 +114,7 @@
 <p>Nothing in the request path calls <code>malloc</code>. At boot, the process reserves <code>MEMORY_LIMIT</code> of address space once; the operating system only commits pages when they are touched. Memory is handed out in 64&nbsp;KiB chunks to:</p>
 
 <ul>
-    <li><strong>The request arena</strong>, one per thread: a bump allocator. <code>_arena_alloc</code> moves a pointer forward, and grows by chaining 1&nbsp;MiB blocks. <code>_arena_reset</code> starts over after each request and hands the extra blocks back. The request itself, decoded input, loaded templates and formatted numbers live here.</li>
+    <li><strong>The request arena</strong>, one per thread: a bump allocator. <code>_core_arena_alloc</code> moves a pointer forward, and grows by chaining 1&nbsp;MiB blocks. <code>_core_arena_reset</code> starts over after each request and hands the extra blocks back. The request itself, decoded input, loaded templates and formatted numbers live here.</li>
     <li><strong>The response buffer</strong>, per thread, which grows with the body.</li>
     <li><strong>The persistent heap</strong>, for anything that outlives a request: the SQLite page cache, schemas and prepared statements.</li>
     <li><strong>Your own static storage</strong>, for data you define in assembly. See <a href="/docs/models#writable-models">Writable Models</a>.</li>

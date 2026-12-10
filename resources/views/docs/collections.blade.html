@@ -8,14 +8,14 @@
 
 <h2>Introduction</h2>
 
-<p><code>Illuminate\Support\Collection</code> wraps an array in a fluent, chainable API, just as in Laravel. Ingot's version is written in assembly (<code>framework/Support/Collection</code>) and checked against real <code>illuminate/collections</code>: every method below must give the same result, keys included.</p>
+<p><code>Illuminate\Support\Collection</code> wraps an array in a fluent, chainable API, just as in Laravel. Ingot's version is written in assembly (<code>framework/Collections/src/Collection</code>) and checked against real <code>illuminate/collections</code>: every method below must give the same result, keys included.</p>
 
 <pre><code class="language-php">collect([1, 2, 3, 4])
     ->map(fn ($n) => $n * 2)
     ->filter(fn ($n) => $n > 4)
     ->values();   // [6, 8]</code></pre>
 
-<p>Collections work wherever expressions do: in templates, in <code>@php</code> blocks, inside closures and in <code>./ingot tinker</code>.</p>
+<p>Collections work wherever expressions do: in templates, in <code>@php</code> blocks, inside closures and in <code>./anvil tinker</code>.</p>
 
 <h2>Creating Collections</h2>
 

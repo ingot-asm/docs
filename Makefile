@@ -7,12 +7,12 @@
 #
 # Output: bin/ingot-<os>-<arch>. Override the tools with AS=, LD= or CROSS=.
 # The framework comes from FRAMEWORK: ./framework in this repository, else
-# vendor/ingot/framework (./ingot framework:install), or any
+# vendor/ingot/framework (./anvil framework:install), or any
 # checkout: FRAMEWORK=../framework make
 
 FRAMEWORK ?= $(if $(wildcard framework/framework.mk),framework,vendor/ingot/framework)
 ifeq ($(wildcard $(FRAMEWORK)/framework.mk),)
-  $(error No framework at '$(FRAMEWORK)'. Run ./ingot framework:install, or set FRAMEWORK=../framework)
+  $(error No framework at '$(FRAMEWORK)'. Run ./anvil framework:install, or set FRAMEWORK=../framework)
 endif
 include $(FRAMEWORK)/framework.mk
 

@@ -40,12 +40,12 @@ Route_delete "/uri", Controller, action, "name"</code></pre>
 
 <p>Laravel builds its route collection at runtime. Here, each <code>Route_*</code> line is a macro that the assembler expands into a 48-byte record in the <code>routes</code> <strong>registry</strong>, a linker section the framework reads between its start and end symbols, plus four C strings:</p>
 
-<pre><code class="language-asm">// framework/include/ingot.inc
+<pre><code class="language-asm">// framework/Core/include/ingot.inc
 .macro Route_get uri, ctrl, meth, name=""
     ROUTE GET, "\uri", _\ctrl\()_\meth, "\ctrl@\meth", "\name"
 .endm
 
-// framework/include/registry.inc
+// framework/Core/include/registry.inc
 .macro ROUTE method, uri, handler, action, name, order=0
     SECTION_CSTRING
 l_rt_m_\@: .asciz "\method"
@@ -68,7 +68,7 @@ l_rt_n_\@: .asciz "\name"
     </tbody>
 </table>
 
-<p>When the program starts, the route table already exists: there is nothing to register at runtime. The router sorts it once at boot by order, keeping declaration order for equal ones, so routes match top to bottom as written. No routes at all is not an error: every request is a 404. <code>_route_count()</code> tells a controller how many there are.</p>
+<p>When the program starts, the route table already exists: there is nothing to register at runtime. The router sorts it once at boot by order, keeping declaration order for equal ones, so routes match top to bottom as written. No routes at all is not an error: every request is a 404. <code>_routing_route_count()</code> tells a controller how many there are.</p>
 
 <h2>Route Parameters</h2>
 
@@ -105,14 +105,14 @@ FN _UserPostController_show         // show($user, $post)
 <p>You can also look a parameter up by name from anywhere during the request, like <code>$request->route('slug')</code>:</p>
 
 <pre><code class="language-asm">    LSTR x0, "slug"
-    bl _route_param                 // x0 = ptr (0 if missing), x1 = len</code></pre>
+    bl _routing_route_param                 // x0 = ptr (0 if missing), x1 = len</code></pre>
 
 <h3>Matching Rules</h3>
 
 <ul>
     <li>A parameter matches one or more bytes up to the next <code>/</code>. Empty segments never match.</li>
     <li>Matching runs on the <strong>raw</strong> path. Parameter values are percent-decoded <em>after</em> a route matches, so <code>/hello/a%2Fb</code> matches <code>/hello/{name}</code> with <code>name = "a/b"</code>.</li>
-    <li>The query string isn't part of matching. Read it with <a href="/docs/requests"><code>_request_input</code></a>.</li>
+    <li>The query string isn't part of matching. Read it with <a href="/docs/requests"><code>_http_request_input</code></a>.</li>
     <li>Optional parameters (<code>{id?}</code>) and regular-expression constraints are not supported. Validate in your controller, as <code>DocsController</code> does with its <code>[a-z-]</code> check.</li>
 </ul>
 
@@ -135,7 +135,7 @@ FN _UserPostController_show         // show($user, $post)
 
 <h2>Listing Your Routes</h2>
 
-<pre><code class="language-shell">./ingot route:list</code></pre>
+<pre><code class="language-shell">./anvil route:list</code></pre>
 
 <nav class="docs-pager"><a href="/docs/assembly">← Assembly for PHP Developers</a><a href="/docs/middleware">Middleware →</a></nav>
 @endverbatim
