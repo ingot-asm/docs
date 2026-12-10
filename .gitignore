@@ -11,5 +11,5 @@
 
 # crash dumps (qemu writes qemu_<prog>_<time>_<pid>.core into the cwd)
 *.core
-core
+/core
 core.[0-9]*
