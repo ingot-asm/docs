@@ -90,37 +90,43 @@ Files with instructions come in pairs, `Name.arm64.s` and `Name.x86_64.s`. Pure
 data files (`Name.s`) are shared by every target.
 
 ```
-framework/                     "Illuminate", in assembly
-  include/ingot.inc          shared macros: Route_get/post/put/patch/delete, ROUTES_BEGIN, COLL_*
-  include/session.inc          session record layout (shared)
+framework/                     "Illuminate", in assembly — modules (framework/MODULES.md)
+  include/ingot.inc            the one include: Route_get/post/put/patch/delete, BLADE_COMPONENT, COLL_*
+  include/registry.inc         the registries' macros: HOOK, COMMAND, HELPER, DIRECTIVE, ROUTE,
+                               MIDDLEWARE, COMPONENT, USER_PROVIDER, SERVICE_PROVIDER (shared)
+  include/core/value.inc       the value model: value types and memory layouts (shared)
+  include/core/{thread,mem}.inc  the thread context (TVAR, TLDG, …) and memory layouts (shared)
+  include/<module>/tvars.inc   each module's per-thread state, merged per build (shared)
+  include/{view,session,db,sql,sqlite}.inc  modules' public headers (shared)
   include/arch/<arch>/arch.inc FN/ENTER/LEAVE, LA/LDG/STG, LSTR, VIEW, WITH_LIT + calling convention
   include/os/<os>/os.inc       SECTION_* and BSS macros, socket constants
   Platform/<Os>.<arch>.s       the OS layer: Darwin names itself; Linux adds _start + raw syscalls;
                                _random_bytes (getrandom / arc4random_buf)
-  include/{mem,thread,sql,sqlite}.inc  memory, thread-context and SQLite layouts (shared)
-  Foundation/Kernel.*.s        main(), the HTTP request cycle, middleware pipeline, static files, request log
+  */registry.s                 each module's registrations (hooks, commands, helpers, directives, …)
+  Foundation/Kernel.*.s        main(), `serve`, the HTTP request cycle, static files, request log
   Foundation/Threads.*.s       the server: burstable thread pool (MIN/TARGET/MAX_THREADS), graceful shutdown
-  Foundation/Console.*.s       console commands (view:render, tinker, db:sql, db:dump, ...)
+  Console/Console.*.s          console kernel + commands (tinker, migrate*, ...; registry)
   Http/Request.*.s             request line, headers, Content-Length body, input(), cookie(), _method
   Http/Response.*.s            status/headers, Set-Cookie, echo + htmlspecialchars, JSON, redirect(), abort()
-  Http/Middleware.*.s          PreventRequestsDuringMaintenance, RedirectTrailingSlash
+  Http/Middleware.*.s          PreventRequestsDuringMaintenance, RedirectTrailingSlash, the middleware runner
   Routing/Router.*.s           {param} matching, method spoofing, 404/405, HEAD→GET, route:list
   Session/Store.*.s            in-memory sessions (256, LRU), flash data, StartSession, VerifyCsrfToken
+  Session/Bridge/View/         csrf_token(), old(), session(), $errors, @csrf @method @error @session
   Validation/Validator.*.s     $request->validate(): required, max, min, email, in; redirect back
-  Auth/Guard.*.s               the session guard: attempt/login/logout, auth(), @auth/@guest
-  Translation/Translator.*.s   lang/<locale>.json: __(), trans(), trans_choice(), @lang, @choice, app()
+  Auth/Guard.*.s               the session guard: attempt/login/logout, auth(); @auth/@guest in Auth/Bridge/View
+  Translation/Translator.*.s   lang/<locale>.json: __(), trans(), trans_choice(), app(); @lang/@choice in
+                               Translation/Bridge/View
   Translation/plurals.s        plural-rule locale lists (shared)
-  View/Blade.*.s               Blade renderer: directives, layouts/sections/stacks, includes, scope
-  View/Expression.*.s          the PHP interpreter: expressions, statements, closures, exceptions
-  View/Helpers.*.s             whitelisted PHP functions + Str:: helpers, $loop/$attributes/$slot methods
+  View/Blade.*.s               Blade renderer: directives, layouts/sections/stacks, includes
   View/Components.*.s          <x-...> components: tags, attribute bag, slots, @props/@aware
-  View/Session.*.s             csrf_token(), old(), session(), $errors, @csrf @method @error @session
-  View/directives.s            directive name -> handler table (shared)
-  View/functions.s             PHP function name -> handler table (shared)
-  View/exceptions.s            PHP / Laravel exception classes and their parents (shared)
-  View/ENGINE.md               internals: value model, ABI, the contract between these files
-  include/view.inc             value types and memory layouts (shared)
+  View/Command.*.s             view:render, the variables every view shares
+  View/ENGINE.md               internals: value model, ABI, registries, the contract between these files
+  Lang/Expression.*.s          the PHP interpreter: expressions, statements, closures, exceptions
+  Lang/Helpers.*.s             the generic PHP functions + Str:: helpers
+  Lang/Scope.*.s               the variable scope stack
+  Lang/exceptions.s            PHP / Laravel exception classes and their parents (shared)
   Support/Value.*.s            PHP values: arrays (ordered maps), ==/===/<=>, casts, json_encode
+  Support/{Registry,Dispatch}.*.s  the registries' lookups, and calls through them
   Support/Json.*.s             json_decode (the translator's file reader)
   Support/{Str,Memory,Env}.*.s strings, per-request arena + memory-limit fatals, file I/O, .env loader
   Support/{Chunks,Heap}.*.s    the memory manager: budgets, 64 KiB chunk pool, persistent heap
@@ -128,23 +134,23 @@ framework/                     "Illuminate", in assembly
   Support/Float.*.s            IEEE doubles with PHP's formatting, parsing and rounding
   Support/Libm.*.s             musl's libm, so float math matches PHP bit for bit
   Support/Collection.*.s       Illuminate\Support\Collection: collect() and ~95 methods
-Database/Connection.*.s        the DB facade: connections, bindings, transactions, query log
-Database/Drivers/              the driver vtable and the sqlite driver
-Database/Sqlite/*.*.s          a native SQLite: pager, b-trees, rollback journal, locks, and a SQL
-  (under framework/)           engine (parser, planner, executor, functions incl. JSON1 and dates,
+  Database/Connection.*.s      the DB facade: connections, bindings, transactions, query log
+  Database/Drivers/            the driver vtable and the sqlite driver
+  Database/Sqlite/*.*.s        a native SQLite: pager, b-trees, rollback journal, locks, and a SQL
+                               engine (parser, planner, executor, functions incl. JSON1 and dates,
                                DDL, constraints, triggers) that reads and writes real .sqlite files
 app/
-  Http/Kernel.s                global middleware stack (shared)
+  Http/Kernel.s                global middleware: MIDDLEWARE lines (shared)
   Http/Controllers/*.*.s       Home, Page, Post, Guestbook, Auth, Api, Docs
   Models/Post.*.s              Post::all() / where('slug')
   Models/GuestbookEntry.*.s    in-memory ring buffer (50 rows)
-  Providers/AppServiceProvider.*.s
-  View/components.s            class components: tag name -> asm handler (shared)
+  Providers/AppServiceProvider.*.s   SERVICE_PROVIDER: boot code (seeds the guestbook)
+  View/components.s            class components: BLADE_COMPONENT lines (shared)
   View/Components/*.*.s        the handlers (Greeting)
 database/
   schema.inc                   table shapes shared by models and data
   tables/{posts,guestbook_entries,users}.s   the "database": static rows + seed data (shared)
-routes/web.s                   the routes (shared)
+routes/web.s                   the routes: Route_get … lines (shared)
 tests/smoke.sh                 black-box HTTP tests for any built binary
 tests/diff.sh                  arm64 vs x86_64: same requests, byte-identical responses
 tests/threads.sh               concurrency stress test of the threaded server, plus a benchmark
@@ -217,7 +223,7 @@ Routed web requests (everything but `/api`) get Laravel's `web` middleware:
   and `in:a,b` with Laravel's English messages; on failure it flashes the errors
   and the old input and answers `303` back (the `Referer` if it is this site, else
   the current path). Views read them with `$errors`, `@error` and `old()`.
-- **Auth (demo):** one user in `database/tables/users.s` —
+- **Auth (demo):** one user in `database/tables/users.s` (its `USER_PROVIDER`) —
   `demo@example.com` / `password`, stored **in plain text** for the demo and
   compared in constant time. `GET /login`, `POST /login`, `POST /logout`; logging
   in or out regenerates the session id and CSRF token.
@@ -308,3 +314,7 @@ value) and there is no `XSRF-TOKEN` cookie. Request headers are capped at
 64 KiB; bodies and responses grow up to the memory limits. The SQLite engine
 has no WAL mode, no `VACUUM` and no UTF-16 databases; the full list is in
 `DB-PROGRESS.md`.
+
+## License
+
+Ingot is open-source software licensed under the [MIT license](LICENSE).

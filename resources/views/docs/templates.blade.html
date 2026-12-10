@@ -22,11 +22,11 @@
     <thead><tr><th>File</th><th>Role</th></tr></thead>
     <tbody>
         <tr><td><code>framework/Support/Value</code></td><td>PHP values: <code>null</code>, bools, ints, strings, ordered arrays (copy-on-write), comparison, arithmetic, <code>json_encode</code></td></tr>
-        <tr><td><code>framework/View/Expression</code></td><td>parses and evaluates PHP expressions and <code>@php</code> statements</td></tr>
-        <tr><td><code>framework/View/Helpers</code>, <code>functions.s</code></td><td>the PHP functions a template may call, and builtin objects such as <code>$loop</code></td></tr>
-        <tr><td><code>framework/View/Blade</code>, <code>directives.s</code></td><td>the renderer, directives, layouts, sections, stacks, includes</td></tr>
+        <tr><td><code>framework/Lang/Expression</code></td><td>parses and evaluates PHP expressions and <code>@php</code> statements</td></tr>
+        <tr><td><code>framework/Lang/Helpers</code>, <code>*/registry.s</code></td><td>the PHP functions a template may call (each module registers its own with <code>HELPER</code>), and builtin objects such as <code>$loop</code></td></tr>
+        <tr><td><code>framework/View/Blade</code>, <code>View/registry.s</code></td><td>the renderer, directives (registered with <code>DIRECTIVE</code>), layouts, sections, stacks, includes</td></tr>
         <tr><td><code>framework/View/Components</code></td><td><code>&lt;x-…&gt;</code> tags, slots, <code>$attributes</code>, <code>@props</code>, <code>@aware</code></td></tr>
-        <tr><td><code>framework/View/Session</code>, <code>framework/Auth/Guard</code></td><td><code>@csrf</code>, <code>$errors</code>, <code>old()</code>, <code>session()</code>, <code>@auth</code></td></tr>
+        <tr><td><code>framework/Session/Bridge/View</code>, <code>framework/Auth/Bridge/View</code></td><td><code>@csrf</code>, <code>$errors</code>, <code>old()</code>, <code>session()</code>, <code>@auth</code></td></tr>
         <tr><td><code>framework/Translation/Translator</code></td><td><code>__()</code>, <code>trans_choice()</code>, <code>@lang</code>, <code>@choice</code></td></tr>
         <tr><td><code>framework/Support/Json</code></td><td>the JSON reader behind translations and <code>json_decode()</code></td></tr>
     </tbody>
@@ -66,7 +66,7 @@
 
 <h3>Functions</h3>
 
-<p>A template may call these functions. Each one is a line in <code>framework/View/functions.s</code>; anything else is an error.</p>
+<p>A template may call these functions. Each one is a <code>HELPER</code> line in the <code>registry.s</code> of the module that provides it (<code>framework/Lang/registry.s</code> for the generic PHP functions); anything else is an error.</p>
 
 <table>
     <thead><tr><th>Group</th><th>Functions</th></tr></thead>
@@ -362,7 +362,7 @@
 
 <h3>Class Components</h3>
 
-<p>A class component is an assembly "class": a handler listed in <code>app/View/components.s</code>.</p>
+<p>A class component is an assembly "class": a handler registered in <code>app/View/components.s</code>, one line each.</p>
 
 <pre><code class="language-asm">BLADE_COMPONENT "greeting", _Component_Greeting, "name"</code></pre>
 

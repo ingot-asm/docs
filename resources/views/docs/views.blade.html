@@ -69,9 +69,9 @@
 
 <h2>Sharing Data With All Views</h2>
 
-<p>Laravel uses <code>View::share()</code> for this. Here, the kernel binds <code>$app_name</code>, <code>$errors</code> and the platform variables at the start of every request in <code>_view_share_defaults</code>, so you can add your own shared data there. The <code>_view_share_mark</code> call at its end makes everything bound so far visible in components and <code>@each</code> items too, which otherwise only see their own data:</p>
+<p>Laravel uses <code>View::share()</code> for this. Here, at the start of every request, the <code>HOOK_REQUEST_READY</code> hooks bind the shared variables: the view layer's <code>_view_share_defaults</code> binds <code>$app_name</code> and the platform variables, the session binds <code>$errors</code>, and <code>_view_share_mark</code> runs last, making everything bound so far visible in components and <code>@each</code> items too, which otherwise only see their own data. To share your own, register a hook between them, for example in your service provider's file: <code>HOOK HOOK_REQUEST_READY, 100, _share_my_data</code>, where <code>_share_my_data</code> calls <code>_view_with</code>:</p>
 
-<pre><code class="language-asm">    // framework/Foundation/Kernel.arm64.s, _view_share_defaults
+<pre><code class="language-asm">    // framework/View/Command.arm64.s, _view_share_defaults
     LSTR x0, "APP_NAME"
     LSTR x1, "Ingot"
     bl _env_or

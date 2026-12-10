@@ -124,9 +124,11 @@ _gb_mutex: .quad 0                               // guards both: every thread sh
 
 <h2>Seeding</h2>
 
-<p><code>app/Providers/AppServiceProvider.arm64.s</code> runs once before the server starts. It's where the guestbook's two seed entries are loaded, so it plays the role of <code>DatabaseSeeder</code>:</p>
+<p><code>app/Providers/AppServiceProvider.arm64.s</code> runs once before the server starts (its <code>SERVICE_PROVIDER</code> line registers it as a boot hook). It's where the guestbook's two seed entries are loaded, so it plays the role of <code>DatabaseSeeder</code>:</p>
 
-<pre><code class="language-asm">FN _AppServiceProvider_boot
+<pre><code class="language-asm">SERVICE_PROVIDER _AppServiceProvider_boot
+
+FN _AppServiceProvider_boot
     stp x29, x30, [sp, #-16]!
     mov x29, sp
     bl _GuestbookEntry_boot         // copy the seed rows into place

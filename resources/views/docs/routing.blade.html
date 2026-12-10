@@ -12,14 +12,10 @@
 
 <pre><code class="language-asm">.include "ingot.inc"
 
-ROUTES_BEGIN
-
 Route_get  "/",              HomeController,      index,  "home"
 Route_get  "/posts",         PostController,      index,  "posts.index"
 Route_get  "/posts/{slug}",  PostController,      show,   "posts.show"
-Route_post "/guestbook",     GuestbookController, store,  "guestbook.store"
-
-ROUTES_END</code></pre>
+Route_post "/guestbook",     GuestbookController, store,  "guestbook.store"</code></pre>
 
 <p>Compare it with what you'd write in Laravel:</p>
 
@@ -42,17 +38,22 @@ Route_delete "/uri", Controller, action, "name"</code></pre>
 
 <h3 id="the-route-table">The Route Table</h3>
 
-<p>Laravel builds its route collection at runtime. Here, each <code>Route_*</code> line is a macro that the assembler expands into a 40-byte record in the <code>__DATA</code> segment, plus four C strings:</p>
+<p>Laravel builds its route collection at runtime. Here, each <code>Route_*</code> line is a macro that the assembler expands into a 48-byte record in the <code>routes</code> <strong>registry</strong>, a linker section the framework reads between its start and end symbols, plus four C strings:</p>
 
-<pre><code class="language-asm">.macro ROUTE_ENTRY method, uri, ctrl, meth, name
-    .section __TEXT,__cstring,cstring_literals
-l_rm_\@: .asciz "\method"
-l_ru_\@: .asciz "\uri"
-l_ra_\@: .asciz "\ctrl@\meth"          // "PostController@show", for route:list
-l_rn_\@: .asciz "\name"
-    .section __DATA,__data
-    .quad l_rm_\@, l_ru_\@, _\ctrl\()_\meth, l_ra_\@, l_rn_\@
-    .text
+<pre><code class="language-asm">// framework/include/ingot.inc
+.macro Route_get uri, ctrl, meth, name=""
+    ROUTE GET, "\uri", _\ctrl\()_\meth, "\ctrl@\meth", "\name"
+.endm
+
+// framework/include/registry.inc
+.macro ROUTE method, uri, handler, action, name, order=0
+    SECTION_CSTRING
+l_rt_m_\@: .asciz "\method"
+l_rt_u_\@: .asciz "\uri"
+l_rt_a_\@: .asciz "\action"          // "PostController@show", for route:list
+l_rt_n_\@: .asciz "\name"
+    REGISTRY_SECTION routes
+    .quad l_rt_m_\@, l_rt_u_\@, \handler, l_rt_a_\@, l_rt_n_\@, \order
 .endm</code></pre>
 
 <table>
@@ -63,10 +64,11 @@ l_rn_\@: .asciz "\name"
         <tr><td><code>+16</code></td><td>handler address</td></tr>
         <tr><td><code>+24</code></td><td>action, <code>"Controller@method"</code></td></tr>
         <tr><td><code>+32</code></td><td>route name</td></tr>
+        <tr><td><code>+40</code></td><td>order (0 unless you pass one to <code>ROUTE</code>)</td></tr>
     </tbody>
 </table>
 
-<p><code>ROUTES_END</code> adds an all-zero record that marks the end of the table. When the program starts, the route table already exists, with nothing to register.</p>
+<p>When the program starts, the route table already exists: there is nothing to register at runtime. The router sorts it once at boot by order, keeping declaration order for equal ones, so routes match top to bottom as written. No routes at all is not an error: every request is a 404. <code>_route_count()</code> tells a controller how many there are.</p>
 
 <h2>Route Parameters</h2>
 

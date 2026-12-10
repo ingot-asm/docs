@@ -86,13 +86,8 @@ FN _ApiController_status
     bl _echo_uint
     LA x0, j_status_routes
     bl _echo_cstr
-    LA x9, _routes
-    mov x0, #0
-4:  ldr x10, [x9], #ROUTE_SIZE
-    cbz x10, 5f
-    add x0, x0, #1
-    b 4b
-5:  bl _echo_uint
+    bl _route_count                 // the routes the app registered
+    bl _echo_uint
     LSTR x0, "}"
     bl _echo_cstr
     LEAVE

@@ -56,19 +56,21 @@
 
 <h2>Writing Commands</h2>
 
-<p>A console command is a branch in <code>_kernel_main</code> in <code>framework/Foundation/Kernel.arm64.s</code>, which compares <code>argv[1]</code> against each command name. To add <code>inspire</code>:</p>
+<p>Commands live in the <code>commands</code> registry: <code>_kernel_main</code> looks <code>argv[1]</code> up there, and every module adds its own (<code>serve</code>, <code>route:list</code>, <code>tinker</code>, <code>db:sql</code>, ...). Your app adds one the same way. To add <code>inspire</code>, create <code>app/Console/Inspire.arm64.s</code> (and its <code>.x86_64.s</code> twin):</p>
 
-<pre><code class="language-asm">    ldr x21, [x20, #8]              // argv[1]
-    ...
-1:  mov x0, x21
-    LSTR x1, "inspire"
-    bl _str_cmp_eq
-    cbz x0, 2f
+<pre><code class="language-asm">.include "ingot.inc"
+
+COMMAND "inspire", _InspireCommand  // ingot inspire
+
+// int handle(argc, argv) — the exit code
+FN _InspireCommand
+    ENTER
     LSTR x0, "\n  Simplicity is the ultimate sophistication. Also, fewer registers.\n\n"
     bl _print_cstr
     mov x0, #0                      // exit code
-    b Lexit
-2:  ...</code></pre>
+    LEAVE</code></pre>
+
+<p>A command receives <code>argc</code> and <code>argv</code> as <code>main()</code> did; returning <code>-1</code> prints the usage instead.</p>
 
 <p>Then add a line to the <code>ingot</code> script so <code>./ingot inspire</code> calls <code>$RUNNER ./$BIN inspire</code>. The helpers for writing to the console are <code>_print(ptr, len)</code>, <code>_print_cstr(cstr)</code> and <code>_print_uint(n)</code>.</p>
 

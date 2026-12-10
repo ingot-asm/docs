@@ -48,16 +48,15 @@ FN _EnsureTokenIsValid
 
 <h2>Registering Middleware</h2>
 
-<p>All middleware is <strong>global</strong>. It runs on every request, in order, before routing. The stack is a zero-terminated list of function pointers in <code>app/Http/Kernel.s</code>:</p>
+<p>Your middleware is <strong>global</strong>. It runs on every request, in order, before routing. Register it in <code>app/Http/Kernel.s</code>, one line each:</p>
 
-<pre><code class="language-asm">.section __DATA,__const
-.p2align 3
-.globl _app_middleware
-_app_middleware:
-    .quad _PreventRequestsDuringMaintenance
-    .quad _RedirectTrailingSlash
-    .quad _EnsureTokenIsValid       // add yours here
-    .quad 0</code></pre>
+<pre><code class="language-asm">.include "ingot.inc"
+
+MIDDLEWARE _PreventRequestsDuringMaintenance
+MIDDLEWARE _RedirectTrailingSlash
+MIDDLEWARE _EnsureTokenIsValid      // add yours here</code></pre>
+
+<p>Each line adds a record to the <code>middleware</code> registry, which runs in the order you wrote. <code>MIDDLEWARE fn, order, group</code> takes two optional arguments: an order (lower runs first; 0 by default) and a group. Global middleware is <code>MW_GLOBAL</code>; the session registers <code>StartSession</code> + <code>VerifyCsrfToken</code> as the <code>MW_WEB</code> group, which the router runs after a route matched (Laravel's <code>web</code> group).</p>
 
 <p>To limit middleware to some routes, check the path yourself at the top of the function:</p>
 

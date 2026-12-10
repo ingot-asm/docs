@@ -6,8 +6,6 @@
 // ============================================================================
 .include "ingot.inc"
 
-ROUTES_BEGIN
-
 Route_get  "/",               HomeController,      index,  "home"
 Route_get  "/about",          PageController,      about,  "about"
 Route_get  "/hello/{name}",   PageController,      hello,  "hello"
@@ -34,5 +32,3 @@ Route_get  "/docs/{page}",    DocsController,      show,   "docs.show"
 
 Route_get  "/api/posts",      ApiController,       posts,  "api.posts"
 Route_get  "/api/status",     ApiController,       status, "api.status"
-
-ROUTES_END

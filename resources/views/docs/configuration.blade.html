@@ -87,7 +87,7 @@ APP_PORT=8000</code></pre>
     <tbody>
         <tr><td><code>REQ_HDR_MAX</code></td><td>64 KiB</td><td><code>Http/Request.arm64.s</code>, request line + headers (the body and the response grow up to the memory limits)</td></tr>
         <tr><td><code>MAX_PARAMS</code></td><td>4</td><td><code>Routing/Router.arm64.s</code>, route parameters per route</td></tr>
-        <tr><td><code>MAX_VARS</code></td><td>2048</td><td><code>include/view.inc</code>, live view variables (all scopes)</td></tr>
+        <tr><td><code>MAX_VARS</code></td><td>2048</td><td><code>include/core/value.inc</code>, live view variables (all scopes)</td></tr>
         <tr><td><code>MAX_FILES</code></td><td>128</td><td><code>View/Blade.arm64.s</code>, distinct view files per render</td></tr>
         <tr><td><code>MAX_ITER</code></td><td>1,000,000</td><td><code>View/Blade.arm64.s</code>, iterations of one Blade loop (a runaway-loop guard)</td></tr>
         <tr><td><code>thr_rcvto</code></td><td>5 s</td><td><code>Foundation/Threads.arm64.s</code>, a connection's read timeout</td></tr>

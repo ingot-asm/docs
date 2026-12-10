@@ -4,6 +4,8 @@
 # ============================================================================
 .include "ingot.inc"
 
+SERVICE_PROVIDER _AppServiceProvider_boot
+
 FN _AppServiceProvider_boot
     sub rsp, 8
     call _GuestbookEntry_boot

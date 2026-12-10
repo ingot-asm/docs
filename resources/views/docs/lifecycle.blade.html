@@ -18,8 +18,8 @@
 
 <ol>
     <li><code>_env_load</code> reads <code>.env</code>, and <code>_mem_boot</code> applies the memory settings (<code>MEMORY_LIMIT</code>, <code>MEMORY_REQUEST_LIMIT</code>, ...) and reserves the address space.</li>
-    <li><code>_AppServiceProvider_boot</code> runs your boot code. The demo uses it to seed the guestbook.</li>
-    <li>It records <code>_boot_time</code>, then checks <code>argv[1]</code>: <code>route:list</code> and <code>view:render</code> do their job and exit, other commands go to the console (<code>tinker</code>, <code>db:sql</code>, ...), and <code>serve</code> (or nothing) starts the server.</li>
+    <li>The <strong>boot hooks</strong> run: every module's own (the helper index, sorting the route and middleware tables), then your service providers. <code>SERVICE_PROVIDER _AppServiceProvider_boot</code> registers yours; the demo uses it to seed the guestbook.</li>
+    <li>It records <code>_boot_time</code>, then looks <code>argv[1]</code> up in the <strong>commands</strong> registry: <code>serve</code> (also with no argument), <code>route:list</code>, <code>view:render</code>, <code>tinker</code>, <code>db:sql</code>, ... An unknown name prints the usage.</li>
     <li>For <code>serve</code>, it reads the thread settings (<code>_threads_config</code>), ignores <code>SIGPIPE</code>, calls <code>socket</code>, <code>setsockopt(SO_REUSEADDR)</code>, <code>bind</code> and <code>listen</code>, prints the banner, and hands the socket to the thread pool (<code>_threads_serve</code>).</li>
 </ol>
 
@@ -67,36 +67,31 @@
 
 <ol>
     <li><strong>Start the clock</strong> with <code>clock_gettime_nsec_np</code>. The duration ends up in the request log.</li>
-    <li><strong>Reset per-request state</strong>: <code>_arena_reset</code>, <code>_response_reset</code> (status 200, <code>text/html</code>, empty body) and <code>_view_reset</code>.</li>
+    <li><strong>Reset per-request state</strong>: <code>_arena_reset</code>, <code>_response_reset</code> (status 200, <code>text/html</code>, empty body), then the <code>HOOK_REQUEST_START</code> hooks: each module clears its own (views, the session, the matched route).</li>
     <li><strong>Read the request</strong>: <code>_request_read</code> reads until the end of the headers, then keeps reading until it has <code>Content-Length</code> bytes of body.</li>
     <li><strong>Parse it</strong>: <code>_request_parse</code> splits out the method, path, query string and body. A malformed request gets <code>abort(400)</code>.</li>
-    <li><strong>Share view data</strong>: <code>APP_NAME</code> is bound as <code>$app_name</code>, like <code>View::share()</code>.</li>
-    <li><strong>Dispatch</strong>: middleware, then the router (see below).</li>
+    <li><strong>Share view data</strong> (<code>HOOK_REQUEST_READY</code>): <code>APP_NAME</code> is bound as <code>$app_name</code>, and the session's <code>$errors</code>, like <code>View::share()</code>.</li>
+    <li><strong>Dispatch</strong>: middleware, then the router (see below). Then <code>HOOK_REQUEST_HANDLED</code>: the session sets its cookie.</li>
     <li><strong>Send</strong>: <code>_response_send</code> builds the status line and headers, then writes headers and body.</li>
     <li><strong>Log</strong>: <code>_log_request</code> prints the timestamp, method, path, status and duration.</li>
 </ol>
 
 <h3>Middleware, Routing and Dispatch</h3>
 
-<p>Here is <code>_kernel_dispatch</code> in full:</p>
+<p>Here is <code>_kernel_dispatch</code> in full. The kernel knows only the core modules: it reaches the router, the session and the views through <strong>registries</strong> (see <a href="/docs/assembly">Assembly for PHP Developers</a>), so a build without them still links:</p>
 
 <pre><code class="language-asm">FN _kernel_dispatch
     ENTER
-    LA x19, _app_middleware
-1:  ldr x9, [x19], #8               // next middleware
-    cbz x9, 2f                      // end of the list
-    blr x9
+    mov x0, #MW_GLOBAL
+    bl _middleware_run              // the app's MIDDLEWARE lines, in order
     cbnz x0, 9f                     // middleware short-circuited
-    b 1b
-2:  bl _router_match                // x0 = route entry, x1 = method mismatch?
-    cbz x0, 3f
-    mov x19, x0
-    bl _web_middleware              // StartSession + VerifyCsrfToken (not /api)
+    mov x0, #HOOK_DISPATCH
+    bl _hook_find                   // the router (Routing registers it)
+    mov x1, #0
+    cbz x0, 3f                      // no router: nothing is routed
+    blr x0                          // match, the route's middleware, the action
     cbnz x0, 9f
-    mov x0, x19
-    bl _router_dispatch             // call the controller action
-    b 9f
-3:  mov x20, x1
+3:  mov x20, x1                     // the URI exists for another method?
     LSTR x0, "GET"
     bl _request_method_is
     TLDG x9, T_req_is_head          // per-thread: see Threads above
@@ -109,6 +104,8 @@
     mov x0, #405                    // the URI exists, but not for this method
 5:  bl _abort
 9:  LEAVE</code></pre>
+
+<p>The router's half, <code>_router_handle</code>, matches the request against the route table, runs the <code>web</code> middleware group (<code>StartSession</code> + <code>VerifyCsrfToken</code>, not for <code>/api</code>) and calls the controller action.</p>
 
 <p>That covers the whole lifecycle. There is no container, no facades and no event dispatcher.</p>
 

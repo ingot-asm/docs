@@ -98,15 +98,9 @@ FN _ApiController_status
     call _echo_uint
     LA rdi, j_status_routes
     call _echo_cstr
-    LA rcx, _routes
-    xor edi, edi
-4:  mov rax, qword ptr [rcx]
-    add rcx, ROUTE_SIZE
-    test rax, rax
-    jz 5f
-    inc rdi
-    jmp 4b
-5:  call _echo_uint
+    call _route_count                       # the routes the app registered
+    mov rdi, rax
+    call _echo_uint
     LSTR rdi, "}"
     call _echo_cstr
     LEAVE

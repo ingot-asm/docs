@@ -19,14 +19,14 @@
     <table>
         <thead><tr><th>Laravel</th><th>Here</th><th>What it does</th></tr></thead>
         <tbody>
-            <tr><td>Foundation\Http\Kernel</td><td><code>framework/Foundation/Kernel</code></td><td>socket server, middleware pipeline, static files, request log</td></tr>
+            <tr><td>Foundation\Http\Kernel</td><td><code>framework/Foundation/Kernel</code></td><td>socket server, the request cycle, static files, request log</td></tr>
             <tr><td>(PHP-FPM workers)</td><td><code>framework/Foundation/Threads</code></td><td>the thread pool: real threads, burstable</td></tr>
             <tr><td>Http\Request</td><td><code>framework/Http/Request</code></td><td>request line, headers, Content-Length body, <code>input()</code></td></tr>
             <tr><td>Http\Response</td><td><code>framework/Http/Response</code></td><td>status, headers, redirects, <code>abort()</code>, JSON</td></tr>
             <tr><td>Routing\Router</td><td><code>framework/Routing/Router</code></td><td><code>{param}</code> matching, 404/405, <code>route:list</code></td></tr>
             <tr><td>Session, Validation, Auth</td><td><code>framework/Session</code>, <code>Validation</code>, <code>Auth</code></td><td>sessions, CSRF, <code>validate()</code>, the session guard</td></tr>
             <tr><td>View (Blade)</td><td><code>framework/View/Blade</code></td><td>the template engine</td></tr>
-            <tr><td>(PHP itself)</td><td><code>framework/View/Expression</code></td><td>expressions, statements, closures and exceptions</td></tr>
+            <tr><td>(PHP itself)</td><td><code>framework/Lang/Expression</code></td><td>expressions, statements, closures and exceptions</td></tr>
             <tr><td>Database\Connection, DB</td><td><code>framework/Database/Connection</code></td><td>the <code>DB</code> facade, bindings, transactions, query log</td></tr>
             <tr><td>(SQLite + PDO)</td><td><code>framework/Database/Sqlite</code></td><td>a native SQLite: storage, journal, locks, SQL engine</td></tr>
             <tr><td>Support\Collection</td><td><code>framework/Support/Collection</code></td><td><code>collect()</code> and its methods</td></tr>
